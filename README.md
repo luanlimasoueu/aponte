@@ -5,6 +5,12 @@ a pessoas em **inicio de carreira ou transicao** — em qualquer idade.
 
 ## Funcionalidades (MVP)
 
+- **Novo:** tres acessos (Sou Mentor / Sou Mentorado / Sou Empresa), perfis detalhados
+  (ferramentas, areas, tipos de ajuda, disponibilidade, modalidade e dados da empresa), busca
+  de mentores e mentorados por compatibilidade explicavel, projetos particulares, open source,
+  educacionais e empresariais (com candidaturas e privacidade), metas com etapas e feedback,
+  notificacoes e filtros e detalhes de eventos. Veja "Jornada educacional" no roteiro de testes.
+
 - **Cadastro com aprovacao**: mentores e mentorados solicitam acesso com nome,
   email e senha; o administrador aprova antes do primeiro login.
 - **Tres papeis**: mentor, mentorado e empresa (empresas tambem podem mentorar).
@@ -96,7 +102,9 @@ pessoa pode desativar a visibilidade no editor do proprio perfil.
 ## Stack
 
 - Next.js (App Router) + React + Tailwind CSS
-- SQLite via `node:sqlite` embutido no Node 24+ (zero dependencias nativas)
+- Banco de dados (`src/lib/sql.ts`): **PostgreSQL** quando `DATABASE_URL` esta definida
+  (producao/Vercel com Neon) e **SQLite** via `node:sqlite` (Node 24+) quando nao esta (local, sem
+  instalar nada). As consultas sao as mesmas nos dois bancos.
 - Autenticacao propria: senha com scrypt + sessao por cookie httpOnly
 
 ## Rodando local
@@ -107,8 +115,15 @@ npm run dev
 # http://localhost:3000
 ```
 
-O banco `data/ponte.db` e criado e populado com dados de demo na primeira
-execucao. Para comecar do zero, apague a pasta `data/`. Para desativar o
+Sem `DATABASE_URL`, o banco SQLite `data/ponte.db` e criado e populado com dados de demo na
+primeira execucao. Para usar PostgreSQL localmente:
+
+```bash
+docker run -d --name ponte-pg -e POSTGRES_PASSWORD=ponte -e POSTGRES_DB=ponte -p 5432:5432 postgres:16
+DATABASE_URL=postgres://postgres:ponte@localhost:5432/ponte npm run dev
+```
+
+As tabelas, as colunas novas e os dados de demo sao criados automaticamente no primeiro acesso. Para comecar do zero, apague a pasta `data/`. Para desativar o
 seed de demo (ex.: deploy real), use `SEED_DEMO=0`.
 
 Para rodar em modo producao (`output: "standalone"`, mesmo do Dockerfile):
@@ -188,32 +203,78 @@ para Preview e Production.
 6. A pessoa ja pode informar disponibilidade, solicitar eventos e participar de
    mentorias.
 
-### Publicar na Vercel com seguranca
+### Publicar na Vercel (com PostgreSQL/Neon)
 
-> **Antes de publicar para amigos:** o banco SQLite atual e adequado para o
-> ambiente local, mas deve ser migrado para PostgreSQL gerenciado antes de usar
-> a Vercel em producao. Arquivos locais nao sao uma base persistente confiavel
-> para uma aplicacao serverless.
+Este e o deploy oficial da Ponte: **https://aponte-eight.vercel.app**, projeto `aponte` na Vercel,
+com o banco no Neon. Todo push para a `main` do repositorio `monica1602/aponte` publica em producao;
+push para outros branches gera so uma previa (preview), sem mudar o site. Os logs ficam em
+**Vercel → projeto `aponte` → Logs**.
 
-1. Crie um PostgreSQL gerenciado — Neon e a opcao recomendada pela integracao
-   da Vercel.
-2. Migre o codigo do banco de SQLite para PostgreSQL e configure `DATABASE_URL`.
-3. Importe o repositorio na Vercel.
-4. Em **Settings → Environment Variables**, cadastre `DATABASE_URL`,
-   `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_CLIENT_ID`,
-   `GOOGLE_CLIENT_SECRET` e `BASE_URL`.
-5. Configure `BASE_URL` com o dominio final, por exemplo
-   `https://ponte.vercel.app`.
-6. No Google Cloud, adicione
-   `https://ponte.vercel.app/auth/google/callback` como URI de redirecionamento.
-7. Faça primeiro um deploy Preview, execute o roteiro de testes deste README e
-   so depois publique em Production.
+Na Vercel o banco precisa ser PostgreSQL: o disco das funcoes serverless e temporario. Sem
+`DATABASE_URL`, o app usa SQLite em `/tmp` apenas como demonstracao (os dados se perdem).
+
+1. Em **vercel.com → Add New → Project**, importe o repositorio.
+2. Antes do primeiro deploy (ou depois, em **Storage**), clique em **Create Database → Neon**
+   e conecte ao projeto. A Vercel cria a variavel `DATABASE_URL` automaticamente.
+3. Em **Settings → Environment Variables**, cadastre `ADMIN_EMAIL` e `ADMIN_PASSWORD`
+   (para acessar `/admin`). Os cadastros sao liberados na hora; para exigir aprovacao manual, use `REQUIRE_APPROVAL=1`. Opcional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+   e `BASE_URL`. Para nao criar as contas de demo em producao, use `SEED_DEMO=0`.
+4. Para o "Esqueci minha senha" enviar e-mails, crie uma conta gratuita no Resend e cadastre
+   `RESEND_API_KEY` (e, com dominio verificado, `EMAIL_FROM`, ex.: `Ponte <nao-responda@seudominio.com>`).
+   Sem a chave, o link de redefinicao aparece apenas no log do servidor.
+   Com `BREVO_API_KEY` (chave de API do Brevo, `xkeysib-...`), todos os e-mails saem pelo Brevo, com o
+   remetente de `BREVO_SENDER` em `src/lib/mail.ts`; sem ela, continuam pelo Resend.
+   Para avisar o administrador no WhatsApp (novos cadastros, mentorias, convites, candidaturas,
+   projetos e atualizacoes de perfil), cadastre `ADMIN_WHATSAPP` (numero com DDI, ex.: `5511999999999`)
+   e `CALLMEBOT_API_KEY` (chave gratuita do CallMeBot). As mensagens levam so nomes, sem e-mails.
+   Os mesmos avisos vao por e-mail para `ADMIN_ALERT_EMAIL` quando `RESEND_API_KEY` estiver configurada.
+   Para os PDFs de certificado sairem com assinatura digital da Ponte, cadastre
+   `CERTIFICATE_SIGNING_P12` (arquivo `.p12` do certificado em base64) e
+   `CERTIFICATE_SIGNING_PASSWORD` (senha do arquivo). Sem elas, o PDF sai sem assinatura.
+   Para gerar um certificado proprio (sem ICP-Brasil), com validade de 10 anos:
+   `openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes -keyout chave.pem -out cert.pem -subj "/C=BR/O=Ponte/CN=Ponte - Plataforma educacional"`,
+   depois `openssl pkcs12 -export -inkey chave.pem -in cert.pem -name Ponte -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -out ponte.p12`
+   e `base64 -w0 ponte.p12`.
+5. Faca o deploy (ou **Redeploy** apos criar o banco). As tabelas e os dados de demo sao
+   criados no primeiro acesso.
+5. Para login com Google, adicione `https://SEU-DOMINIO/auth/google/callback` como URI de
+   redirecionamento no Google Cloud.
 
 As acoes de cadastro, eventos, presenca e certificados validam usuario, papel
 e propriedade no servidor. Senhas sao protegidas com `scrypt`, sessoes usam
 cookies `httpOnly`, e acoes operacionais relevantes entram no log de auditoria.
 
-### Contas de demo (senha: `senha123`)
+### Ambientes: desenvolvimento, previa e producao
+
+| Ambiente | Onde | Banco | Quem acessa | Envia e-mail e WhatsApp |
+|---|---|---|---|---|
+| Desenvolvimento | Computador, CI e testes (`npm run dev`, `npm test`, `npm run test:e2e`) | SQLite local ou PostgreSQL vazio, com dados de demonstracao | Quem roda | Nao (sem chaves; os testes usam um simulador local) |
+| Previa (preview) | Vercel, a cada push para um branch que nao e a `main` | 2o banco do Neon (`ponte-preview`), so com dados de demonstracao | So quem tem login no projeto da Vercel | Nao (as chaves ficam so em Production) |
+| Producao | Vercel, a cada push para a `main`: https://aponte-eight.vercel.app | Banco do Neon de producao, com os dados reais e sem contas de demonstracao | Publico | Sim |
+
+Na previa, o site mostra no topo a faixa "Ambiente de teste (previa): os dados nao sao reais" e
+pede aos buscadores para nao indexar as paginas (`src/lib/environment.ts`, pela variavel `VERCEL_ENV`
+da Vercel). Na previa, entre com as contas de demo abaixo: sem `RESEND_API_KEY`, os links de
+confirmacao de e-mail nao sao enviados.
+
+Na previa, o site usa so `STORAGE_DATABASE_URL` (o banco `ponte-preview`) e ignora o `DATABASE_URL`
+do banco real (`postgresUrl()` em `src/lib/sql.ts`). Se `STORAGE_DATABASE_URL` faltar, a previa usa um
+banco temporario e mostra o aviso amarelo, sem nunca cair no banco real.
+
+Configuracao na Vercel (projeto `aponte`):
+
+1. **Storage → Create Database → Neon**, com o nome `ponte-preview`, conectado ao projeto com o
+   prefixo padrao `STORAGE` (cria `STORAGE_DATABASE_URL`).
+2. Em **Settings → Environment Variables**, deixe so em **Production**: `RESEND_API_KEY`, `EMAIL_FROM`,
+   `ADMIN_ALERT_EMAIL`, `ADMIN_WHATSAPP`, `CALLMEBOT_API_KEY`, `BASE_URL`, `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET` e `CRON_SECRET`. `ADMIN_EMAIL` e `ADMIN_PASSWORD` podem valer tambem em Preview.
+3. Em **Deployments**, faca **Redeploy** da previa mais recente para ela usar o banco novo.
+
+### Contas de demo (senha: `Ponte@2026`)
+
+Existem so no computador, nos testes e nas previas. O site real (`VERCEL_ENV=production`) nunca cria essas contas, mesmo sem `SEED_DEMO=0`, e nao as tem:
+elas foram removidas com `scripts/remover-demo.mjs` (`levantamento` so le o banco; `remover` apaga numa
+transacao unica e recusa se houver ligacao com pessoas reais).
 
 | Papel      | Email              |
 | ---------- | ------------------ |
@@ -302,17 +363,117 @@ Com as variaveis `ADMIN_EMAIL` e `ADMIN_PASSWORD` configuradas, acesse
 `/admin`, aprove um cadastro de mentor ou mentorado e confirme que ele consegue
 entrar com o email e senha escolhidos no registro.
 
+### 5. Jornada educacional (HackBrasil — Acesso a Educacao)
+
+Jornada principal: **Cadastro → Busca → Mentoria → Projeto → Aprendizado**.
+
+1. Na pagina inicial, escolha **Sou Mentor**, **Sou Mentorado** ou **Sou Empresa**
+   (`/sou-mentor`, `/sou-mentorado`, `/sou-empresa`).
+2. Entre como `joao@email.com` e abra `/mentores`: os filtros ja vem preenchidos com
+   as ferramentas que ele quer aprender e a disponibilidade dele. Cada mentor mostra a
+   porcentagem de compatibilidade, os motivos, as diferencas e o calculo por criterio.
+3. Solicite mentoria informando o objetivo. O mentor recebe uma notificacao (sino no topo).
+4. Entre como `maria@email.com` e abra `/projetos/1` (projeto particular). Somente ela e
+   o mentor autorizado (Carlos) veem esse projeto. Clique em **Remover acesso**: Carlos
+   deixa de ver na hora. Empresas e outros mentorados recebem 404.
+5. Em `/aprendizado`, Maria marca etapas da meta; Carlos ve a meta e deixa feedback.
+6. Entre como `contato@techcorp.dev`, abra `/projetos/3` e clique em
+   **Buscar mentorados compativeis**: `/talentos` usa as ferramentas e areas do projeto.
+   A candidatura do Pedro pode ser aceita ou recusada no proprio projeto.
+7. `/eventos` tem filtros por modalidade, categoria e cidade, e cada evento tem uma pagina
+   de detalhes (`/eventos/[id]`). A inscricao, a aprovacao, a lista de espera, o check-in e
+   os certificados continuam iguais.
+
+**Calculo de compatibilidade** (`src/lib/matching.ts`, deterministico e sem IA):
+
+| Mentorado procurando mentor | Peso | Empresa/mentor procurando mentorado | Peso |
+| --- | --- | --- | --- |
+| Ferramentas | 30% | Ferramentas (conhece = 1, quer aprender = 0,5) | 30% |
+| Tipo de projeto | 20% | Tipo de projeto | 25% |
+| Tipo de ajuda | 20% | Nivel de experiencia | 15% |
+| Disponibilidade | 15% | Objetivos de aprendizado | 15% |
+| Experiencia do mentor | 10% | Disponibilidade | 10% |
+| Modalidade | 5% | Modalidade | 5% |
+
+Criterios que nao foram preenchidos nao entram na conta: o peso deles e redistribuido.
+Os filtros "Obrigatorio" excluem quem nao atende ao criterio. Empates sao desempatados
+por ferramentas, depois disponibilidade, depois perfil mais completo e, por fim, nome.
+
+**Privacidade de projetos** (`canViewProject` em `src/lib/matching.ts`, aplicado no servidor por
+`src/lib/projects.ts`): projetos particulares sao sempre privados, nao aparecem em buscas e
+so podem ser vistos pelo dono e pelos mentores com acesso ativo. So e possivel dar acesso a
+mentores com mentoria ativa. Quem nao tem permissao recebe a mesma resposta 404 de um projeto
+inexistente.
+
 ### Checklist tecnico
 
 ```bash
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm test        # testes de compatibilidade, privacidade, projetos, eventos, perfis e senha (SQLite)
+DATABASE_URL=postgres://postgres:ponte@localhost:5432/ponte npm run test:pg   # mesmos testes de banco no PostgreSQL (apaga o schema public)
+npm run build
 ```
 
-Os dois comandos devem concluir sem erros. Em seguida, confirme que
+Todos os comandos devem concluir sem erros. Em seguida, confirme que
 `http://localhost:3000/eventos` responde e apresenta a agenda de eventos.
 
-## Deploy (Docker — Railway, Render, Fly.io, VPS)
+## Backup e restauracao do banco
+
+O workflow `.github/workflows/backup.yml` faz uma copia do banco PostgreSQL do site todo dia as 03:17 (Brasilia) e a cada envio para a `main`, porque o GitHub descarta muitos horarios agendados.
+
+- **Copia:** `pg_dump` completo (inclui os arquivos enviados, que ficam no banco) e a contagem de registros de cada tabela, tirados do mesmo instante. A copia so le o banco.
+- **Criptografia:** AES-256 com `gpg`, usando a senha do segredo `BACKUP_PASSPHRASE`. O repositorio e publico, entao a copia nunca e guardada sem criptografia.
+- **Guarda:** cada copia fica 30 dias em **Actions > Backup do banco > (execucao) > Artifacts**, com o nome `ponte-backup-AAAA-MM-DD-HHMM`.
+- **Teste de recuperacao:** as segundas-feiras e em toda execucao manual, a copia e restaurada num PostgreSQL vazio, as contagens de todas as tabelas sao comparadas com as do backup e o site e aberto com a copia restaurada. Nenhum dado aparece nos logs.
+- **Falhas:** o GitHub avisa por e-mail quando o backup ou o teste falha.
+
+### Segredos (Settings > Secrets and variables > Actions)
+
+| Segredo | Valor |
+|---|---|
+| `BACKUP_DATABASE_URL` | Endereco do banco do Neon (o mesmo `DATABASE_URL` do Vercel). O endereco com `-pooler` e trocado automaticamente pela conexao direta. |
+| `BACKUP_PASSPHRASE` | Senha longa criada por quem administra a plataforma. Guarde uma copia fora do GitHub: sem ela, nenhuma copia pode ser aberta. |
+
+Para rodar na hora: **Actions > Backup do banco > Run workflow**.
+
+### Como restaurar
+
+O banco atual nunca e sobrescrito: a copia vai para um banco novo e so depois o site passa a usa-lo.
+
+1. Baixe o artifact da data desejada e descompacte o `.zip`.
+2. Abra a copia com a senha:
+   ```bash
+   mkdir copia
+   gpg -d ponte-backup.tar.gpg | tar -C copia -xf -
+   ```
+3. No Neon, crie um banco novo (ou um branch novo) e copie o endereco dele.
+4. Restaure com o `pg_restore` da mesma versao principal do Neon:
+   ```bash
+   pg_restore --no-owner --no-acl --no-comments --exit-on-error --dbname "ENDERECO_DO_BANCO_NOVO" copia/ponte.dump
+   ```
+5. Confira as contagens:
+   ```bash
+   RESTORE_DATABASE_URL="ENDERECO_DO_BANCO_NOVO" node scripts/db-backup.mjs check copia/counts.json
+   ```
+6. No Vercel, troque `DATABASE_URL` pelo endereco do banco novo e faca um novo deploy.
+7. Apague a pasta `copia` e o arquivo baixado.
+
+### Trocar a senha da criptografia
+
+Atualize `BACKUP_PASSPHRASE`. As copias anteriores continuam abrindo so com a senha antiga ate vencerem (30 dias), entao guarde as duas durante esse periodo.
+
+## Monitoramento, logs e disponibilidade
+
+- **Logs estruturados:** as mensagens do servidor saem em 1 linha JSON (`ts`, `nivel`, `area`, `msg` e campos extras), por `src/lib/log.ts`. E-mails, links com query string, credenciais em URLs, tokens e campos como `senha`/`token` sao mascarados antes de gravar. No Vercel, veja em **Logs** e filtre por `"area":"servidor"`, por exemplo.
+- **Erros do servidor:** `src/instrumentation.ts` recebe todo erro de pagina, rota, formulario (server action) ou proxy. O erro vira um log `"area":"servidor"` com o metodo, o caminho sem query, a rota do arquivo e o `digest`, e a administracao e avisada pelos canais de `ADMIN_WHATSAPP`/`CALLMEBOT_API_KEY` e/ou `ADMIN_ALERT_EMAIL`. No maximo 1 aviso por tipo de erro (rota + classe do erro) a cada hora. O `digest` aparece tambem na tela de erro como "Codigo do erro", para achar o log certo.
+- **Telas de erro:** `src/app/error.tsx` e `src/app/global-error.tsx`, em portugues, com "Tentar de novo" e "Voltar ao inicio".
+- **Saude:** `GET /api/saude` responde `{"status":"ok","banco":"ok"}` (200) quando o site e o banco funcionam e `{"status":"erro","banco":"erro"}` (503) quando o banco nao responde em 8 s. Nao mostra dados.
+- **Disponibilidade:** o workflow `.github/workflows/disponibilidade.yml` abre `/api/saude` a cada 15 minutos. Se falhar 2 vezes seguidas, com 1 minuto entre elas, abre a issue "Site fora do ar" atribuida a dona do repositorio, e o GitHub manda e-mail. Quando o site volta, a issue e comentada e fechada sozinha. Requer **Issues** ligadas em Settings → General → Features. Para checar outro endereco, troque `SITE_URL` no workflow. O GitHub pode atrasar execucoes agendadas em alguns minutos.
+
+## Deploy alternativo (Docker — Railway, Render, Fly.io, VPS)
+
+O deploy oficial e na Vercel (veja "Publicar na Vercel"). O Docker fica como alternativa para rodar fora dela.
 
 ```bash
 docker build -t ponte .

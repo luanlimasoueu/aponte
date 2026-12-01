@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
-import { logout } from "@/lib/actions";
+import { logout, resendEmailVerification } from "@/lib/actions";
+import { getDb, getProfile, profileCompleteness } from "@/lib/db";
+import { isTemporaryDatabase } from "@/lib/sql";
+import { isPreview } from "@/lib/environment";
+import { unreadMessageCount } from "@/lib/messages";
+import { Suspense } from "react";
+import { MobileMenuCloser } from "@/components/mobile-menu-closer";
+import { FormKeeper } from "@/components/form-keeper";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -11,22 +18,98 @@ export const metadata: Metadata = {
   title: "Ponte — mentoria entre geracoes de profissionais",
   description:
     "Comunidade que conecta profissionais experientes a pessoas em inicio de carreira ou transicao, em qualquer idade.",
+  ...(isPreview() && { robots: { index: false, follow: false } }),
 };
 
 const NAV = [
   { href: "/mentores", label: "Mentores" },
   { href: "/talentos", label: "Talentos" },
-  { href: "/oportunidades", label: "Oportunidades" },
+  { href: "/projetos", label: "Projetos" },
   { href: "/eventos", label: "Eventos" },
+  { href: "/oportunidades", label: "Oportunidades" },
 ];
+
+const OPEN_SOURCE = { href: "/projetos?kind=open_source", label: "Projetos open source" };
+
+function accountNav(role: string) {
+  const base = [
+    { href: "/dashboard", label: "Painel" },
+    { href: "/perfil", label: "Meu perfil" },
+    { href: "/meus-dados", label: "Meus dados" },
+    { href: "/mensagens", label: "Mensagens" },
+  ];
+  if (role === "mentor")
+    return [...base,
+      { href: "/aprendizado", label: "Aprendizado" },
+      { href: "/minha-rede?aba=mentorados", label: "Mentorados" },
+      { href: "/encontros", label: "Encontros" },
+      { href: "/empresas", label: "Empresas" },
+      { href: "/meus-projetos", label: "Projetos mentorados" },
+      OPEN_SOURCE,
+      { href: "/meus-eventos", label: "Meus eventos" },
+      { href: "/eventos-participantes", label: "Eventos participantes" },
+      { href: "/certificados", label: "Certificados" }];
+  if (role === "mentee")
+    return [...base,
+      { href: "/aprendizado", label: "Aprendizado" },
+      { href: "/minha-rede?aba=mentores", label: "Mentores" },
+      { href: "/encontros", label: "Encontros" },
+      { href: "/empresas", label: "Empresas" },
+      { href: "/meus-projetos", label: "Projetos proprios" },
+      OPEN_SOURCE,
+      { href: "/meus-eventos", label: "Eventos participantes" },
+      { href: "/certificados", label: "Certificados" }];
+  return [...base,
+    { href: "/minha-rede?aba=mentores", label: "Mentores" },
+    { href: "/minha-rede?aba=mentorados", label: "Mentorados" },
+    { href: "/encontros", label: "Encontros" },
+    { href: "/meus-projetos", label: "Meus projetos" },
+    OPEN_SOURCE,
+    { href: "/meus-eventos", label: "Meus eventos" },
+    { href: "/eventos-participantes", label: "Eventos participantes" },
+      { href: "/certificados", label: "Certificados" }];
+}
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await getSessionUser();
+  const unread = user
+    ? (await getDb().prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").get(user.id) as { n: number }).n
+    : 0;
+  const unreadMessages = user ? await unreadMessageCount(user.id) : 0;
+  const completeness = user ? Math.round(profileCompleteness(await getProfile(user.id), user.role) * 100) : 100;
   return (
     <html lang="pt-BR" className={geist.variable}>
       <body className="min-h-screen bg-ink font-sans text-fg antialiased">
+        {isPreview() && (
+          <p role="status" className="bg-amber-400/15 px-5 py-2 text-center text-xs font-semibold text-amber-200">
+            Ambiente de teste (previa): os dados nao sao reais.
+          </p>
+        )}
+        {isTemporaryDatabase() && (
+          <p role="status" className="bg-amber-400/15 px-5 py-2 text-center text-xs text-amber-200">
+            Modo demonstracao: o banco de dados nao esta conectado, os dados sao temporarios e o login pode cair.
+            Conecte o Neon na aba Storage da Vercel e publique de novo.
+          </p>
+        )}
+        {user && user.email_status === "pending" && (
+          <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-400/30 bg-amber-400/10 px-5 py-2 text-center text-sm text-amber-100">
+            <span>Confirme seu e-mail: enviamos um link para {user.email}. Ate confirmar, convites, candidaturas, inscricoes e novas publicacoes ficam bloqueados.</span>
+            <form action={resendEmailVerification}>
+              <button className="cursor-pointer font-semibold text-amber-200 underline">Reenviar e-mail de confirmacao</button>
+            </form>
+          </div>
+        )}
+        {user && completeness < 100 && (
+          <p role="status" className="border-b border-accent/20 bg-accent/10 px-5 py-2 text-center text-sm text-fg">
+            Seu perfil esta {completeness}% completo.{" "}
+            <Link href="/perfil" className="font-semibold text-accent underline">Completar perfil</Link>
+          </p>
+        )}
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-ink">
+          Pular para o conteudo
+        </a>
         <header className="border-b border-line bg-ink">
           <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5">
             <div className="flex items-center gap-10">
@@ -38,23 +121,34 @@ export default async function RootLayout({
                 </svg>
                 Ponte
               </Link>
-              <nav className="hidden items-center gap-6 text-sm text-muted sm:flex">
-                {NAV.map((n) => (
+              <nav aria-label="Principal" className="hidden items-center gap-6 text-sm text-muted md:flex">
+                {NAV.filter((n) => !(user?.role === "mentor" && n.href === "/mentores")).map((n) => (
                   <Link key={n.href} href={n.href} className="transition-colors hover:text-fg">
                     {n.label}
                   </Link>
                 ))}
               </nav>
             </div>
-            <div className="hidden items-center gap-5 text-sm sm:flex">
+            <div className="hidden items-center gap-5 text-sm md:flex">
               {user ? (
                 <>
-                  <Link
-                    href="/dashboard"
-                    className="font-medium text-fg/90 transition-colors hover:text-fg"
-                  >
-                    {user.name.split(" ")[0]}
+                                    <Link href="/notificacoes" className="relative text-muted transition-colors hover:text-fg" aria-label={`Notificacoes${unread ? `, ${unread} nao lidas` : ""}`}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    {unread > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink">{unread}</span>}
                   </Link>
+                  <details id="menu-usuario" className="relative">
+                    <summary className="flex cursor-pointer list-none items-center gap-1 font-medium text-fg/90 transition-colors hover:text-fg">
+                      {user.name.split(" ")[0]}
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+                    </summary>
+                    <nav aria-label="Minha conta" className="absolute right-0 top-8 z-40 flex w-56 flex-col rounded-lg border border-line bg-surface p-2 text-sm shadow-2xl shadow-black/50">
+                      {accountNav(user.role).map((n) => (
+                        <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-muted transition-colors hover:bg-raised hover:text-fg">
+                          {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
+                        </Link>
+                      ))}
+                    </nav>
+                  </details>
                   <form action={logout}>
                     <button className="text-muted transition-colors hover:text-fg cursor-pointer">
                       Sair
@@ -75,7 +169,7 @@ export default async function RootLayout({
                 </>
               )}
             </div>
-            <details className="group relative sm:hidden">
+            <details id="menu-mobile" className="group relative md:hidden">
               <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path d="M2.5 5.5h13M2.5 9h13M2.5 12.5h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -84,7 +178,7 @@ export default async function RootLayout({
               </summary>
               <div className="absolute right-0 top-12 w-56 rounded-lg border border-line bg-surface p-2 shadow-2xl shadow-black/50">
                 <nav className="flex flex-col text-sm">
-                  {NAV.map((n) => (
+                  {NAV.filter((n) => !(user?.role === "mentor" && n.href === "/mentores")).map((n) => (
                     <Link
                       key={n.href}
                       href={n.href}
@@ -96,6 +190,11 @@ export default async function RootLayout({
                   <div className="my-2 border-t border-line" />
                   {user ? (
                     <>
+                      {accountNav(user!.role).concat([{ href: "/notificacoes", label: `Notificacoes${unread ? ` (${unread})` : ""}` }]).map((n) => (
+                        <Link key={n.href} href={n.href} className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-raised hover:text-fg">
+                          {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
+                        </Link>
+                      ))}
                       <Link
                         href="/dashboard"
                         className="rounded-md px-3 py-2.5 font-medium text-fg transition-colors hover:bg-raised"
@@ -129,11 +228,32 @@ export default async function RootLayout({
             </details>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-5">{children}</main>
+        <Suspense fallback={null}>
+          <MobileMenuCloser targetId="menu-mobile" />
+          <MobileMenuCloser targetId="menu-usuario" />
+          <FormKeeper />
+        </Suspense>
+        <main id="conteudo" className="mx-auto max-w-6xl px-5">{children}</main>
         <footer className="mt-24 border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-8 text-xs text-muted/70 sm:flex-row">
-            <span>Ponte — comunidade aberta de mentoria.</span>
-            <span>Contas de demo: ana@ponte.dev / senha123</span>
+            <span>Ponte — conecta quem quer aprender com quem pode ensinar.</span>
+            <nav aria-label="Rodape" className="flex flex-wrap justify-center gap-x-4 gap-y-1 sm:flex-nowrap">
+              <Link href="/sou-mentor" className="hover:text-fg">Sou Mentor</Link>
+              <Link href="/sou-mentorado" className="hover:text-fg">Sou Mentorado</Link>
+              <Link href="/sou-empresa" className="hover:text-fg">Sou Empresa</Link>
+              <Link href="/termos" className="hover:text-fg">Termos</Link>
+              <Link href="/privacidade" className="hover:text-fg">Privacidade</Link>
+              <Link href="/conduta" className="hover:text-fg">Conduta</Link>
+            </nav>
+            <div className="flex items-center gap-4">
+              {process.env.VERCEL_ENV !== "production" && <span>Contas de demo: ana@ponte.dev / Ponte@2026</span>}
+              <Link
+                href="/admin/login"
+                className="rounded-md border border-line px-3 py-1.5 text-muted hover:border-accent hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Administracao
+              </Link>
+            </div>
           </div>
         </footer>
       </body>

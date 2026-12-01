@@ -5,15 +5,15 @@ import { getDb, type User } from "./db";
 const COOKIE = "ponte_session";
 const TTL_MS = 1000 * 60 * 60 * 24 * 30;
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 export async function createSession(userId: number) {
   const token = crypto.randomBytes(32).toString("hex");
   const db = getDb();
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
-  db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?,?,?)")
+  await db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+  await db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?,?,?)")
     .run(hashToken(token), userId, Date.now() + TTL_MS);
   const store = await cookies();
   store.set(COOKIE, token, {
@@ -29,7 +29,7 @@ export async function getSessionUser(): Promise<User | null> {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (!token) return null;
-  const row = getDb()
+  const row = await getDb()
     .prepare(
       `SELECT u.* FROM sessions s
        JOIN users u ON u.id = s.user_id
@@ -43,7 +43,7 @@ export async function destroySession() {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (token)
-    getDb().prepare("DELETE FROM sessions WHERE token = ?").run(hashToken(token));
+    await getDb().prepare("DELETE FROM sessions WHERE token = ?").run(hashToken(token));
   store.delete(COOKIE);
 }
 
@@ -65,6 +65,41 @@ export async function createAdminSession() {
     maxAge: ADMIN_TTL_S,
     secure: process.env.NODE_ENV === "production",
   });
+}
+
+const ADMIN_PENDING_COOKIE = "ponte_admin_pending";
+const ADMIN_PENDING_TTL_S = 60 * 5;
+
+/** Password step done; the second factor is still missing. */
+export async function createAdminPending() {
+  const exp = String(Date.now() + ADMIN_PENDING_TTL_S * 1000);
+  const sig = adminSig(`pending:${exp}`, process.env.ADMIN_PASSWORD ?? "").toString("hex");
+  const store = await cookies();
+  store.set(ADMIN_PENDING_COOKIE, `${exp}.${sig}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/admin",
+    maxAge: ADMIN_PENDING_TTL_S,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
+export async function hasAdminPending(): Promise<boolean> {
+  const secret = process.env.ADMIN_PASSWORD;
+  if (!secret) return false;
+  const raw = (await cookies()).get(ADMIN_PENDING_COOKIE)?.value;
+  if (!raw) return false;
+  const dot = raw.lastIndexOf(".");
+  const exp = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  const expected = adminSig(`pending:${exp}`, secret);
+  const got = Buffer.from(sig, "hex");
+  return got.length === expected.length && crypto.timingSafeEqual(got, expected);
+}
+
+export async function clearAdminPending() {
+  (await cookies()).delete({ name: ADMIN_PENDING_COOKIE, path: "/admin" });
 }
 
 export async function isAdmin(): Promise<boolean> {

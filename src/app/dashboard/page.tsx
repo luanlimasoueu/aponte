@@ -1,20 +1,41 @@
 import Link from "next/link";
+import { TASK_STATUS, brDay, myOpenTasks } from "@/lib/project-tasks";
+import { personalImpact } from "@/lib/impact";
+import { ImpactGrid } from "@/components/impact";
+import { getProfile } from "@/lib/db";
+import { eventReviewOpen, mentorSummary } from "@/lib/reviews";
+import { PASSWORD_HINT } from "@/lib/password-policy";
+import { EVENT_CATEGORIES, MENTEE_EVENT_CATEGORIES } from "@/lib/catalog";
+import { CERTIFICATE_THEMES, DEFAULT_CERTIFICATE_THEME } from "@/lib/certificate-themes";
 import { redirect } from "next/navigation";
 import { getDb, type User } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { PresenceActions } from "@/components/presence-actions";
+import { MeetingItem } from "@/components/meeting-item";
+import { listMeetings, type Meeting } from "@/lib/meetings";
+import { CancelRegistration, canCancelRegistration } from "@/components/cancel-registration";
+import { checkOutOpen } from "@/lib/event-time";
+import { canIssueCertificate } from "@/lib/retention";
+import { CertificateRevoke } from "@/components/certificate-revoke";
+import { revokedDate } from "@/lib/certificate-revoke";
 import {
   updateProfile,
   respondMentorship,
   removeMentorship,
+  completeMentorship,
+  setImpactVisibility,
   addContribution,
   deleteContribution,
   addOpportunity,
   deleteOpportunity,
   checkInEvent,
-  confirmSafeHome,
+  checkOutEvent,
   createMentee,
   createEvent,
   issueCertificate,
+  revokeCertificate,
+  unrevokeCertificate,
+  selfIssueCertificate,
   removeAvailability,
   reviewEventRegistration,
   scheduleMentorshipMeeting,
@@ -38,6 +59,7 @@ type SP = { msg?: string; error?: string };
 
 type LinkRow = {
   mentorship_id: number;
+  can_review?: number;
   id: number;
   name: string;
   headline: string;
@@ -67,22 +89,30 @@ type AvailabilityRow = { id: number; weekday: number; start_time: string; end_ti
 type EventRow = {
   id: number; title: string; modality: string; starts_at: string; ends_at: string;
   location: string; online_url: string; capacity: number | null; require_approval: number;
-  approved: number; requested: number;
+  approved: number; requested: number; checkins: number; status: string; approval_status: string;
 };
 type RegistrationRow = {
-  id: number; event_id: number; title: string; modality: string; starts_at: string;
-  status: string; checked_in_at: string | null; safe_home_at: string | null;
-  participant_id: number; participant_name: string;
+  id: number; event_id: number; title: string; modality: string; starts_at: string; ends_at: string;
+  status: string; checked_in_at: string | null; checked_out_at: string | null; safe_home_at: string | null;
+  participant_id: number; participant_name: string; certificate_code: string | null; event_status: string;
+  certificate_id: number | null; certificate_revoked_at: string | null; certificate_revoke_reason: string | null;
 };
 type MeetingLink = LinkRow & { mentorship_id: number };
 
+// safe_home_at vem de datetime('now') em UTC ("AAAA-MM-DD HH:MM:SS").
+function safeHomeTime(at: string): string {
+  const d = new Date(`${at.replace(" ", "T")}Z`);
+  return Number.isNaN(d.getTime()) ? "" : `em ${d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}`;
+}
+
 const WEEKDAYS = ["Domingo", "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado"];
 
-function EventCreator() {
+function EventCreator({ mentee = false }: { mentee?: boolean }) {
   return (
     <Card>
       <h2 className="font-semibold">Criar evento</h2>
       <p className="mt-1 text-xs text-muted">Online, presencial ou hibrido. Participantes devem aceitar o aviso de privacidade para se inscrever.</p>
+      {mentee && <p className="mt-1 text-xs text-muted">O evento passa pela aprovacao da administracao antes de aparecer em Eventos. Depois de enviar, voce pode convidar pessoas cadastradas.</p>}
       <form action={createEvent} className="mt-3 space-y-3">
         <input name="title" required placeholder="Nome do evento" className={inputCls} />
         <textarea name="description" rows={2} placeholder="Descricao e orientacoes" className={inputCls} />
@@ -96,17 +126,28 @@ function EventCreator() {
           <input name="starts_at" type="datetime-local" required className={inputCls} />
           <input name="ends_at" type="datetime-local" required className={inputCls} />
         </div>
-        <input name="online_url" type="url" placeholder="Link do encontro online" className={inputCls} />
+        <input name="online_url" type="text" inputMode="url" placeholder="Link do encontro online (ex.: meet.google.com/abc-defg-hij)" className={inputCls} />
         <input name="location" placeholder="Endereco / local presencial" className={inputCls} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <select name="category" aria-label="Categoria" className={inputCls} defaultValue="" required={mentee}>
+            <option value="">Categoria</option>
+            {(mentee ? MENTEE_EVENT_CATEGORIES : EVENT_CATEGORIES).map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <input name="city" placeholder="Cidade" aria-label="Cidade" className={inputCls} />
+          <input name="state" placeholder="UF" aria-label="Estado (UF)" maxLength={2} className={inputCls} />
+        </div>
+        <select name="certificate_theme" aria-label="Modelo do certificado" className={inputCls} defaultValue={DEFAULT_CERTIFICATE_THEME}>
+          {CERTIFICATE_THEMES.map((t) => <option key={t.id} value={t.id}>Certificado: {t.label}</option>)}
+        </select>
         <label className="flex items-center gap-2 text-xs text-muted"><input name="require_approval" type="checkbox" /> Aprovar inscricoes manualmente</label>
-        <button className={btnSecondaryCls}>Publicar evento</button>
+        <button className={btnSecondaryCls}>{mentee ? "Enviar para aprovacao" : "Publicar evento"}</button>
       </form>
     </Card>
   );
 }
 
 function MenteeCreator() {
-  return <Card><h2 className="font-semibold">Adicionar mentorado</h2><p className="mt-1 text-xs text-muted">O acesso sera criado com uma senha temporaria. Envie-a por um canal seguro; no primeiro login, a pessoa devera trocá-la.</p><form action={createMentee} className="mt-3 space-y-3"><input name="name" required minLength={2} placeholder="Nome completo" className={inputCls}/><input name="email" type="email" required placeholder="email@exemplo.com" className={inputCls}/><input name="temporary_password" type="password" minLength={10} required placeholder="Senha temporaria (minimo 10 caracteres)" className={inputCls}/><button className={btnSecondaryCls}>Criar e vincular mentorado</button></form></Card>;
+  return <Card><h2 className="font-semibold">Adicionar mentorado</h2><p className="mt-1 text-xs text-muted">O acesso sera criado com uma senha temporaria. Envie-a por um canal seguro; no primeiro login, a pessoa devera trocá-la.</p><form action={createMentee} className="mt-3 space-y-3"><input name="name" required minLength={2} placeholder="Nome completo" className={inputCls}/><input name="email" type="email" required placeholder="email@exemplo.com" className={inputCls}/><input name="temporary_password" type="password" minLength={8} required placeholder="Senha temporaria" title={PASSWORD_HINT} className={inputCls}/><button className={btnSecondaryCls}>Criar e vincular mentorado</button></form></Card>;
 }
 
 function AvailabilityEditor({ rows }: { rows: AvailabilityRow[] }) {
@@ -127,6 +168,13 @@ function AvailabilityEditor({ rows }: { rows: AvailabilityRow[] }) {
   );
 }
 
+function MyCertificate({ r }: { r: RegistrationRow }) {
+  if (r.certificate_code && r.certificate_revoked_at) return <p className="mt-2 text-xs"><Badge kind="revoked" label="Certificado revogado" /> <span className="text-red-300">em {revokedDate(r.certificate_revoked_at)}{r.certificate_revoke_reason ? `. Motivo: ${r.certificate_revoke_reason}` : ""}</span> <Link href={`/certificados/${r.certificate_code}`} className="text-accent hover:underline">Ver</Link></p>;
+  if (r.certificate_code) return <p className="mt-2 flex gap-3 text-xs"><Link href={`/certificados/${r.certificate_code}`} className="text-accent hover:underline">Ver meu certificado →</Link><a href={`/certificados/${r.certificate_code}/pdf`} download className="text-accent hover:underline">Baixar PDF</a></p>;
+  if (!r.checked_in_at || !canIssueCertificate(r.ends_at) || r.event_status === "cancelled") return null;
+  return <form action={selfIssueCertificate} className="mt-2"><input type="hidden" name="registration_id" value={r.id} /><button className="text-xs text-accent hover:underline">Emitir meu certificado</button></form>;
+}
+
 function MyEvents({ events, registrations, owner }: { events: EventRow[]; registrations: RegistrationRow[]; owner: boolean }) {
   return (
     <Card>
@@ -135,18 +183,25 @@ function MyEvents({ events, registrations, owner }: { events: EventRow[]; regist
         <ul className="mt-3 space-y-3">{owner ? events.map((event) => {
           const participants = registrations.filter((r) => r.event_id === event.id);
           return <li key={event.id} className="rounded-xl border border-line p-3">
-            <p className="font-medium"><Badge kind={event.modality} label={event.modality === "in_person" ? "Presencial" : event.modality === "hybrid" ? "Hibrido" : "Online"} /> {event.title}</p>
+            <p className="font-medium"><Badge kind={event.modality} label={event.modality === "in_person" ? "Presencial" : event.modality === "hybrid" ? "Hibrido" : "Online"} /> <Link href={`/eventos/${event.id}`} className="hover:text-accent">{event.title}</Link>{event.status === "cancelled" && <> <Badge kind="cancelled" label="Cancelado" /></>}{event.approval_status === "pending" && <> <Badge kind="pending" label="Aguardando aprovacao" /></>}{event.approval_status === "rejected" && <> <Badge kind="cancelled" label="Recusado" /></>}</p>
             <p className="mt-1 text-xs text-muted">{new Date(event.starts_at).toLocaleString("pt-BR")} · {event.approved} confirmado(s){event.capacity ? ` / ${event.capacity}` : ""} · {event.requested} aguardando</p>
-            {participants.length > 0 && <ul className="mt-3 space-y-2 border-t border-line pt-2">{participants.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{r.participant_name} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} /></span><div className="flex gap-2">
+            <p className="mt-1 text-xs text-cyan-300">{event.checkins} de {event.approved} confirmado(s) fizeram check-in</p>
+            {participants.length > 0 && <ul className="mt-3 space-y-2 border-t border-line pt-2">{participants.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{r.participant_name} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} />{r.safe_home_at && <span className="ml-1 text-emerald-300">· ✓ chegou bem {safeHomeTime(r.safe_home_at)}</span>}</span>{event.status !== "cancelled" && <div className="flex gap-2">
               {r.status === "requested" && <form action={reviewEventRegistration}><input type="hidden" name="registration_id" value={r.id} /><button name="decision" value="approve" className="text-emerald-300 hover:underline">aprovar</button><button name="decision" value="decline" className="ml-2 text-red-300 hover:underline">recusar</button></form>}
               {r.status === "approved" && !r.checked_in_at && <form action={checkInEvent}><input type="hidden" name="registration_id" value={r.id} /><button className="text-cyan hover:underline">check-in</button></form>}
-              {r.checked_in_at && <form action={issueCertificate}><input type="hidden" name="event_id" value={event.id} /><input type="hidden" name="recipient_id" value={r.participant_id} /><button className="text-accent hover:underline">emitir certificado</button></form>}
-            </div></li>)}</ul>}
+              {r.status === "approved" && r.checked_in_at && !r.checked_out_at && checkOutOpen(r.ends_at) && <form action={checkOutEvent}><input type="hidden" name="registration_id" value={r.id} /><button className="text-cyan hover:underline">check-out</button></form>}
+              {r.certificate_id && r.certificate_code ? <CertificateRevoke id={r.certificate_id} code={r.certificate_code} revokedAt={r.certificate_revoked_at} reason={r.certificate_revoke_reason} returnTo="/dashboard" revoke={revokeCertificate} unrevoke={unrevokeCertificate} /> : r.checked_in_at && canIssueCertificate(r.ends_at) && <form action={issueCertificate}><input type="hidden" name="event_id" value={event.id} /><input type="hidden" name="recipient_id" value={r.participant_id} /><button className="text-accent hover:underline">emitir certificado</button></form>}
+            </div>}</li>)}</ul>}
           </li>;
-        }) : registrations.map((r) => <li key={r.id} className="rounded-xl border border-line p-3"><p className="font-medium">{r.title}</p><p className="mt-1 text-xs text-muted">{new Date(r.starts_at).toLocaleString("pt-BR")} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} /></p>{["in_person", "hybrid"].includes(r.modality) && r.checked_in_at && !r.safe_home_at && <form action={confirmSafeHome} className="mt-2"><input type="hidden" name="registration_id" value={r.id} /><button className={btnSecondaryCls}>Cheguei bem em casa</button></form>}{r.safe_home_at && <p className="mt-2 text-xs text-emerald-300">✓ Chegada confirmada</p>}</li>)}</ul>
+        }) : registrations.map((r) => <li key={r.id} className="rounded-xl border border-line p-3"><p className="font-medium">{r.title}</p><p className="mt-1 text-xs text-muted">{new Date(r.starts_at).toLocaleString("pt-BR")} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} /></p>{r.event_status === "cancelled" && <p className="mt-2 text-xs text-red-300">Evento cancelado pela organizacao.</p>}<PresenceActions r={r} returnTo="/dashboard" /><MyCertificate r={r} />{r.status === "approved" && r.checked_in_at && r.event_status !== "cancelled" && eventReviewOpen(r.ends_at) && <Link href={`/avaliar?evento=${r.event_id}`} className="mt-2 inline-block text-xs text-accent hover:underline">Avaliar o evento</Link>}{canCancelRegistration(r) && <CancelRegistration eventId={r.event_id} returnTo="/dashboard" label="Cancelar inscricao" className="mt-3" />}</li>)}</ul>
       )}
     </Card>
   );
+}
+
+function UpcomingMeetings({ meetings, userId }: { meetings: Meeting[]; userId: number }) {
+  const next = meetings.filter((m) => m.status === "scheduled").slice(0, 3);
+  return <Card><div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Proximos encontros</h2><Link href="/encontros" className="text-xs text-accent hover:underline">Ver todos os encontros →</Link></div>{next.length === 0 ? <div className="mt-2"><Empty>Nenhum encontro agendado.</Empty></div> : <ul className="mt-3 space-y-2">{next.map((m) => <MeetingItem key={`${m.kind}-${m.id}`} m={m} userId={userId} returnTo="/dashboard" />)}</ul>}</Card>;
 }
 
 function MeetingPlanner({ links }: { links: MeetingLink[] }) {
@@ -174,6 +229,10 @@ function ProfileEditor({ user }: { user: User }) {
         <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
           <input name="public_profile_consent" type="checkbox" defaultChecked={Boolean(user.public_profile_consent)} className="mt-0.5" />
           <span>Permito que meu nome, resumo, bio, habilidades, rede e contribuicoes aparecam no perfil publico. Posso revogar essa permissao a qualquer momento.</span>
+        </label>
+        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+          <input name="image_consent" type="checkbox" defaultChecked={Boolean(user.image_consent)} className="mt-0.5" />
+          <span>Autorizo o uso da minha imagem em registros e comunicacoes da Ponte. Esta autorizacao e opcional e posso revoga-la a qualquer momento.</span>
         </label>
         <button className={btnSecondaryCls}>Salvar perfil</button>
       </form>
@@ -269,10 +328,20 @@ function NetworkList({ rows, title, empty }: { rows: LinkRow[]; title: string; e
                 </Link>
                 <p className="text-sm text-muted">{r.headline}</p>
               </div>
-              <form action={removeMentorship}>
-                <input type="hidden" name="id" value={r.mentorship_id} />
-                <button className="text-xs text-muted/60 hover:text-red-400">desconectar</button>
-              </form>
+              <div className="flex shrink-0 items-center gap-3">
+                {Number(r.can_review) > 0 && <Link href={`/avaliar?mentoria=${r.mentorship_id}`} className="text-xs text-accent hover:underline">avaliar mentoria</Link>}
+                {Number(r.can_review) > 0 && (
+                  <form action={completeMentorship}>
+                    <input type="hidden" name="id" value={r.mentorship_id} />
+                    <input type="hidden" name="return" value="/dashboard" />
+                    <button className="text-xs text-accent hover:underline">concluir mentoria</button>
+                  </form>
+                )}
+                <form action={removeMentorship}>
+                  <input type="hidden" name="id" value={r.mentorship_id} />
+                  <button className="text-xs text-muted/60 hover:text-red-400">desconectar</button>
+                </form>
+              </div>
             </li>
           ))}
         </ul>
@@ -292,51 +361,67 @@ export default async function DashboardPage({
   const sp = await searchParams;
   const db = getDb();
 
-  const links = db
+  const links = await db
     .prepare(
-      `SELECT m.id AS mentorship_id, m.status, m.mentor_id, m.mentee_id,
-              u.id, u.name, u.headline, u.role, u.skills
+      `SELECT m.id AS mentorship_id, m.status, m.mentor_id, m.mentee_id, m.requested_by,
+              u.id, u.name, u.headline, u.role, u.skills,
+              EXISTS(SELECT 1 FROM mentorship_meetings mm WHERE mm.mentorship_id = m.id AND mm.status = 'completed') AS can_review
        FROM mentorships m
        JOIN users u ON u.id = CASE WHEN m.mentor_id = ? THEN m.mentee_id ELSE m.mentor_id END
        WHERE (m.mentor_id = ? OR m.mentee_id = ?)`
     )
-    .all(user.id, user.id, user.id) as unknown as (LinkRow & { status: string })[];
+    .all(user.id, user.id, user.id) as unknown as (LinkRow & { status: string; requested_by: string })[];
 
-  const myOpps = db
+  const myOpps = await db
     .prepare("SELECT * FROM opportunities WHERE owner_id = ? ORDER BY created_at DESC")
     .all(user.id) as unknown as OppRow[];
 
   const isMentorSide = user.role === "mentor" || user.role === "company";
-  const myEvents = isMentorSide
-    ? (db.prepare(
+  const myEvents = isMentorSide || user.role === "mentee"
+    ? (await db.prepare(
         `SELECT e.*,
           (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id AND r.status = 'approved') AS approved,
-          (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id AND r.status = 'requested') AS requested
+          (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id AND r.status = 'requested') AS requested,
+          (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id AND r.status = 'approved' AND r.checked_in_at IS NOT NULL) AS checkins
          FROM events e WHERE e.owner_id = ? ORDER BY e.starts_at DESC`
       ).all(user.id) as unknown as EventRow[])
     : [];
-  const eventRegistrations = isMentorSide
-    ? (db.prepare(
-        `SELECT r.*, e.title, e.modality, e.starts_at, u.id AS participant_id, u.name AS participant_name
+  const myRegistrations = (await db.prepare(
+    `SELECT r.*, e.title, e.modality, e.starts_at, e.ends_at, e.status AS event_status, u.id AS participant_id, u.name AS participant_name,
+       (SELECT c.verification_code FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_code,
+       (SELECT c.id FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_id,
+       (SELECT c.revoked_at FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_revoked_at,
+       (SELECT c.revoke_reason FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_revoke_reason
+     FROM event_registrations r JOIN events e ON e.id = r.event_id JOIN users u ON u.id = r.user_id
+     WHERE r.user_id = ? AND r.status IN ('requested','approved','waitlist') ORDER BY e.starts_at DESC`
+  ).all(user.id)) as unknown as RegistrationRow[];
+  const eventRegistrations = isMentorSide || myEvents.length > 0
+    ? (await db.prepare(
+        `SELECT r.*, e.title, e.modality, e.starts_at, e.ends_at, e.status AS event_status, u.id AS participant_id, u.name AS participant_name,
+       (SELECT c.verification_code FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_code,
+       (SELECT c.id FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_id,
+       (SELECT c.revoked_at FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_revoked_at,
+       (SELECT c.revoke_reason FROM certificates c WHERE c.user_id = r.user_id AND c.event_id = r.event_id) AS certificate_revoke_reason
          FROM event_registrations r JOIN events e ON e.id = r.event_id JOIN users u ON u.id = r.user_id
          WHERE e.owner_id = ? AND r.status IN ('requested','approved','waitlist') ORDER BY e.starts_at DESC, r.created_at DESC`
       ).all(user.id) as unknown as RegistrationRow[])
-    : (db.prepare(
-        `SELECT r.*, e.title, e.modality, e.starts_at, u.id AS participant_id, u.name AS participant_name
-         FROM event_registrations r JOIN events e ON e.id = r.event_id JOIN users u ON u.id = r.user_id
-         WHERE r.user_id = ? AND r.status IN ('requested','approved','waitlist') ORDER BY e.starts_at DESC`
-      ).all(user.id) as unknown as RegistrationRow[]);
+    : myRegistrations;
   const availability = user.role === "mentee"
-    ? (db.prepare("SELECT * FROM availability WHERE user_id = ? ORDER BY weekday, start_time").all(user.id) as unknown as AvailabilityRow[])
+    ? (await db.prepare("SELECT * FROM availability WHERE user_id = ? ORDER BY weekday, start_time").all(user.id) as unknown as AvailabilityRow[])
     : [];
 
-  const incoming = links.filter((l) => l.status === "pending" && isMentorSide);
-  const sentPending = links.filter((l) => l.status === "pending" && !isMentorSide);
+  const incoming = links.filter((l) => l.status === "pending" && isMentorSide && l.requested_by !== "mentor");
+  const sentPending = links.filter((l) => l.status === "pending" && !isMentorSide && l.requested_by !== "mentor");
   const network = links.filter((l) => l.status === "active");
+  const meetings = await listMeetings(user.id);
+  const myTasks = await myOpenTasks(user.id);
+  const impact = await personalImpact(user.id, user.role);
+  const showImpact = !!(await getProfile(user.id)).show_impact;
+  const reviewSummary = isMentorSide ? await mentorSummary(user.id) : null;
 
   const myContribs =
     user.role === "mentee"
-      ? (db
+      ? (await db
           .prepare(
             `SELECT c.*,
                (SELECT COUNT(*) FROM endorsements e WHERE e.contribution_id = c.id) AS endorsements,
@@ -353,12 +438,45 @@ export default async function DashboardPage({
         <Badge kind={user.role} />
       </div>
       <Flash params={sp} />
+      {myTasks.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Minhas tarefas</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {myTasks.map((t) => (
+              <li key={t.id} className="rounded-lg bg-raised px-3 py-2">
+                <Link href={`/projetos/${t.project_id}/tarefas#tarefa-${t.id}`} className="font-medium text-accent hover:underline [overflow-wrap:anywhere]">{t.title}</Link>
+                <p className="text-xs text-muted">{t.project_title} · {TASK_STATUS[t.status]}{t.due_on && ` · Prazo: ${brDay(t.due_on)}`}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Card>
+        <h2 className="font-semibold">Meu impacto</h2>
+        <p className="mt-1 text-xs text-muted">So voce ve estes numeros, a menos que escolha mostra-los no seu perfil publico.</p>
+        <ImpactGrid items={impact} />
+        <form action={setImpactVisibility} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" name="show_impact" value="1" defaultChecked={showImpact} />Mostrar meu impacto no perfil publico</label>
+          <button className="text-xs text-accent hover:underline">Salvar</button>
+        </form>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           {isMentorSide ? (
             <>
               <PendingRequests rows={incoming} />
+              {reviewSummary && (
+                <Card>
+                  <h2 className="font-semibold">Avaliacoes das suas mentorias</h2>
+                  {reviewSummary.avg === null ? (
+                    <p className="mt-1 text-sm text-muted">A media aparece quando houver pelo menos 3 avaliacoes de mentorados (agora: {reviewSummary.count}). Para proteger quem avalia, os comentarios nao aparecem.</p>
+                  ) : (
+                    <p className="mt-1 text-sm text-muted"><span className="text-lg font-semibold text-fg">{reviewSummary.avg.toLocaleString("pt-BR")} de 5</span> em {reviewSummary.count} avaliacoes · {reviewSummary.recommendPct}% recomendariam · {reviewSummary.agreedPct}% disseram que os encontros aconteceram como combinado. Os comentarios nao aparecem, para proteger quem avalia.</p>
+                  )}
+                </Card>
+              )}
               {user.role === "mentor" && <MenteeCreator />}
               <NetworkList
                 rows={network}
@@ -366,6 +484,7 @@ export default async function DashboardPage({
                 empty="Ninguem na sua rede ainda. Aceite solicitacoes de mentoria."
               />
               <MeetingPlanner links={network as MeetingLink[]} />
+              <UpcomingMeetings meetings={meetings} userId={user.id} />
               {user.role === "company" && (
                 <Card className="border-amber-400/40 bg-amber-400/5">
                   <h2 className="font-semibold">Encontrar talentos</h2>
@@ -386,6 +505,7 @@ export default async function DashboardPage({
                 empty="Voce ainda nao tem mentores. Explore a comunidade e solicite mentoria."
               />
               <MeetingPlanner links={network as MeetingLink[]} />
+              <UpcomingMeetings meetings={meetings} userId={user.id} />
               {sentPending.length > 0 && (
                 <Card>
                   <h2 className="font-semibold">Solicitacoes enviadas</h2>
@@ -422,7 +542,9 @@ export default async function DashboardPage({
         <div className="space-y-6">
           {user.role === "mentee" ? (
             <>
-              <MyEvents events={myEvents} registrations={eventRegistrations} owner={false} />
+              <MyEvents events={[]} registrations={myRegistrations} owner={false} />
+              <EventCreator mentee />
+              {myEvents.length > 0 && <MyEvents events={myEvents} registrations={eventRegistrations} owner />}
               <Card>
                 <h2 className="font-semibold">Minhas contribuicoes</h2>
               <p className="mt-1 text-xs text-muted">
@@ -467,6 +589,7 @@ export default async function DashboardPage({
             </>
           ) : (
             <>
+              {myRegistrations.length > 0 && <MyEvents events={[]} registrations={myRegistrations} owner={false} />}
               <EventCreator />
               <MyEvents events={myEvents} registrations={eventRegistrations} owner />
               <OpportunityEditor myOpps={myOpps} />
