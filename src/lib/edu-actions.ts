@@ -17,6 +17,7 @@ import {
 import { blockedFor, recordAttempt, tooManyMessage } from "./rate-limit";
 import { alertAdmin, ROLE_PT } from "./admin-alert";
 import { emailUser } from "./user-email";
+import { alertProjectMatches } from "./opportunity-alerts";
 
 const URL_RE = /^https?:\/\/[^\s]+$/i;
 
@@ -152,6 +153,7 @@ export async function createProject(formData: FormData) {
   const id = Number(result.lastInsertRowid);
   await audit(user.id, "project.created", "project", id);
   await alertAdmin(`Novo projeto: "${title}", de ${user.name}`);
+  await alertProjectMatches(id);
   back(`/projetos/${id}`, "msg", `Projeto criado com visibilidade "${PROJECT_VISIBILITY[visibilityKey].label}". Convide mentores e mentorados na lateral.`);
 }
 
@@ -169,6 +171,7 @@ export async function updateProjectStatus(formData: FormData) {
   if (!status) back(ret, "error", "Status invalido.");
   await getDb().prepare("UPDATE projects SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id);
   await audit(user.id, "project.status", "project", id);
+  await alertProjectMatches(id);
   back(ret, "msg", `Status atualizado para "${PROJECT_STATUS[status as keyof typeof PROJECT_STATUS]}".`);
 }
 
@@ -183,6 +186,7 @@ export async function updateProjectVisibility(formData: FormData) {
   const { visibility, open_contribution } = visibilityColumns(key as ProjectVisibility);
   await getDb().prepare("UPDATE projects SET visibility = ?, open_contribution = ?, updated_at = datetime('now') WHERE id = ?").run(visibility, open_contribution, id);
   await audit(user.id, "project.visibility", "project", id);
+  await alertProjectMatches(id);
   back(ret, "msg", `Visibilidade atualizada para "${PROJECT_VISIBILITY[key as ProjectVisibility].label}".`);
 }
 

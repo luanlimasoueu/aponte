@@ -10,6 +10,9 @@ import { unreadMessageCount } from "@/lib/messages";
 import { Suspense } from "react";
 import { MobileMenuCloser } from "@/components/mobile-menu-closer";
 import { FormKeeper } from "@/components/form-keeper";
+import { HelpWidget } from "@/components/help-widget";
+import { InstagramIcon, LinkedinIcon, MailIcon } from "@/components/contact-icons";
+import { CONTACT } from "@/lib/contact";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -27,6 +30,10 @@ const NAV = [
   { href: "/projetos", label: "Projetos" },
   { href: "/eventos", label: "Eventos" },
   { href: "/oportunidades", label: "Oportunidades" },
+  { href: "/sobre", label: "Sobre" },
+  { href: "/quem-somos", label: "Quem somos" },
+  { href: "/duvidas-frequentes", label: "Dúvidas frequentes" },
+  { href: "/contatos", label: "Contatos" },
 ];
 
 const OPEN_SOURCE = { href: "/projetos?kind=open_source", label: "Projetos open source" };
@@ -121,7 +128,7 @@ export default async function RootLayout({
                 </svg>
                 Ponte
               </Link>
-              <nav aria-label="Principal" className="hidden items-center gap-6 text-sm text-muted md:flex">
+              <nav aria-label="Principal" className="hidden items-center gap-5 text-sm text-muted xl:flex [&>a]:whitespace-nowrap">
                 {NAV.filter((n) => !(user?.role === "mentor" && n.href === "/mentores")).map((n) => (
                   <Link key={n.href} href={n.href} className="transition-colors hover:text-fg">
                     {n.label}
@@ -129,7 +136,7 @@ export default async function RootLayout({
                 ))}
               </nav>
             </div>
-            <div className="hidden items-center gap-5 text-sm md:flex">
+            <div className="hidden items-center gap-5 text-sm xl:flex">
               {user ? (
                 <>
                                     <Link href="/notificacoes" className="relative text-muted transition-colors hover:text-fg" aria-label={`Notificacoes${unread ? `, ${unread} nao lidas` : ""}`}>
@@ -169,7 +176,7 @@ export default async function RootLayout({
                 </>
               )}
             </div>
-            <details id="menu-mobile" className="group relative md:hidden">
+            <details id="menu-mobile" className="group relative xl:hidden">
               <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path d="M2.5 5.5h13M2.5 9h13M2.5 12.5h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -235,27 +242,44 @@ export default async function RootLayout({
         </Suspense>
         <main id="conteudo" className="mx-auto max-w-6xl px-5">{children}</main>
         <footer className="mt-24 border-t border-line">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-8 text-xs text-muted/70 sm:flex-row">
-            <span>Ponte — conecta quem quer aprender com quem pode ensinar.</span>
-            <nav aria-label="Rodape" className="flex flex-wrap justify-center gap-x-4 gap-y-1 sm:flex-nowrap">
-              <Link href="/sou-mentor" className="hover:text-fg">Sou Mentor</Link>
-              <Link href="/sou-mentorado" className="hover:text-fg">Sou Mentorado</Link>
-              <Link href="/sou-empresa" className="hover:text-fg">Sou Empresa</Link>
-              <Link href="/termos" className="hover:text-fg">Termos</Link>
-              <Link href="/privacidade" className="hover:text-fg">Privacidade</Link>
-              <Link href="/conduta" className="hover:text-fg">Conduta</Link>
-            </nav>
-            <div className="flex items-center gap-4">
-              {process.env.VERCEL_ENV !== "production" && <span>Contas de demo: ana@ponte.dev / Ponte@2026</span>}
-              <Link
-                href="/admin/login"
-                className="rounded-md border border-line px-3 py-1.5 text-muted hover:border-accent hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                Administracao
-              </Link>
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-muted/70">
+            <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
+              <span className="text-center">Ponte — conecta quem quer aprender com quem pode ensinar.</span>
+              <nav aria-label="Redes">
+                <ul className="flex flex-col gap-2">
+                  <li><a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 hover:text-fg"><MailIcon />{CONTACT.email}</a></li>
+                  <li><a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-fg"><InstagramIcon />{CONTACT.instagramHandle}</a></li>
+                  <li><a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-fg"><LinkedinIcon />{CONTACT.linkedinName}</a></li>
+                </ul>
+              </nav>
+            </div>
+            <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
+              <nav aria-label="Rodape" className="flex flex-wrap justify-center gap-x-4 gap-y-1 [&>a]:whitespace-nowrap">
+                <Link href="/sobre" className="hover:text-fg">Sobre</Link>
+                <Link href="/quem-somos" className="hover:text-fg">Quem somos</Link>
+                <Link href="/contatos" className="hover:text-fg">Contatos</Link>
+                <Link href="/duvidas" className="hover:text-fg">Dúvidas</Link>
+                <Link href="/duvidas-frequentes" className="hover:text-fg">Dúvidas frequentes</Link>
+                <Link href="/sou-mentor" className="hover:text-fg">Sou Mentor</Link>
+                <Link href="/sou-mentorado" className="hover:text-fg">Sou Mentorado</Link>
+                <Link href="/sou-empresa" className="hover:text-fg">Sou Empresa</Link>
+                <Link href="/termos" className="hover:text-fg">Termos</Link>
+                <Link href="/privacidade" className="hover:text-fg">Privacidade</Link>
+                <Link href="/conduta" className="hover:text-fg">Conduta</Link>
+              </nav>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                {process.env.VERCEL_ENV !== "production" && <span>Contas de demo: ana@ponte.dev / Ponte@2026</span>}
+                <Link
+                  href="/admin/login"
+                  className="rounded-md border border-line px-3 py-1.5 text-muted hover:border-accent hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Administracao
+                </Link>
+              </div>
             </div>
           </div>
         </footer>
+        <HelpWidget loggedIn={!!user} />
       </body>
     </html>
   );

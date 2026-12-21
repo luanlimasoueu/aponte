@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { EventPricingFields } from "@/components/event-pricing-fields";
 import { TASK_STATUS, brDay, myOpenTasks } from "@/lib/project-tasks";
 import { personalImpact } from "@/lib/impact";
 import { ImpactGrid } from "@/components/impact";
 import { getProfile } from "@/lib/db";
+import { dashboardSuggestions, type Suggestions } from "@/lib/suggestions";
+import { explain } from "@/lib/matching";
 import { eventReviewOpen, mentorSummary } from "@/lib/reviews";
 import { PASSWORD_HINT } from "@/lib/password-policy";
 import { EVENT_CATEGORIES, MENTEE_EVENT_CATEGORIES } from "@/lib/catalog";
@@ -127,6 +130,7 @@ function EventCreator({ mentee = false }: { mentee?: boolean }) {
           <input name="ends_at" type="datetime-local" required className={inputCls} />
         </div>
         <input name="online_url" type="text" inputMode="url" placeholder="Link do encontro online (ex.: meet.google.com/abc-defg-hij)" className={inputCls} />
+        <input name="website_url" type="text" inputMode="url" maxLength={500} placeholder="Site oficial do evento (opcional, ex.: lu.ma/meu-evento)" aria-label="Site oficial do evento" className={inputCls} />
         <input name="location" placeholder="Endereco / local presencial" className={inputCls} />
         <div className="grid gap-3 sm:grid-cols-3">
           <select name="category" aria-label="Categoria" className={inputCls} defaultValue="" required={mentee}>
@@ -139,6 +143,7 @@ function EventCreator({ mentee = false }: { mentee?: boolean }) {
         <select name="certificate_theme" aria-label="Modelo do certificado" className={inputCls} defaultValue={DEFAULT_CERTIFICATE_THEME}>
           {CERTIFICATE_THEMES.map((t) => <option key={t.id} value={t.id}>Certificado: {t.label}</option>)}
         </select>
+        <EventPricingFields />
         <label className="flex items-center gap-2 text-xs text-muted"><input name="require_approval" type="checkbox" /> Aprovar inscricoes manualmente</label>
         <button className={btnSecondaryCls}>{mentee ? "Enviar para aprovacao" : "Publicar evento"}</button>
       </form>
@@ -350,6 +355,40 @@ function NetworkList({ rows, title, empty }: { rows: LinkRow[]; title: string; e
   );
 }
 
+function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
+  const mentee = role === "mentee";
+  const title = mentee ? "Mentores sugeridos para voce" : "Mentorados sugeridos para voce";
+  const fill = role === "company"
+    ? <>Publique um projeto com ferramentas e areas para receber sugestoes. <Link href="/meus-projetos" className="text-accent hover:underline">Meus projetos</Link></>
+    : <>Complete seu perfil para receber sugestoes. <Link href="/perfil" className="text-accent hover:underline">Completar perfil</Link></>;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold">{title}</h2>
+        {!data.needsProfile && <Link href={data.searchHref} className="text-xs text-accent hover:underline">Ver todos →</Link>}
+      </div>
+      {data.needsProfile ? (
+        <p className="mt-2 text-sm text-muted">{fill}</p>
+      ) : data.items.length === 0 ? (
+        <div className="mt-2"><Empty>Nenhuma sugestao compativel no momento.</Empty></div>
+      ) : (
+        <ul className="mt-3 space-y-3" aria-label={title}>
+          {data.items.map((s) => (
+            <li key={s.id} className="flex items-start justify-between gap-3 text-sm">
+              <div>
+                <Link href={`/pessoas/${s.id}`} className="font-medium text-fg hover:text-accent">{s.name}</Link>
+                {s.headline && <p className="text-xs text-muted">{s.headline}</p>}
+                <p className="mt-1 text-xs text-muted">{explain(s.name, s.match)}</p>
+              </div>
+              <span className="shrink-0 text-lg font-bold tabular-nums">{s.match.percent}%<span className="sr-only"> de compatibilidade</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -418,6 +457,7 @@ export default async function DashboardPage({
   const impact = await personalImpact(user.id, user.role);
   const showImpact = !!(await getProfile(user.id)).show_impact;
   const reviewSummary = isMentorSide ? await mentorSummary(user.id) : null;
+  const suggestions = await dashboardSuggestions(user);
 
   const myContribs =
     user.role === "mentee"
@@ -453,7 +493,10 @@ export default async function DashboardPage({
       )}
 
       <Card>
-        <h2 className="font-semibold">Meu impacto</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Meu impacto</h2>
+          {(user.role === "mentee" || user.role === "mentor" || user.role === "company") && <Link href="/minha-evolucao" className="text-xs text-accent hover:underline">Ver minha evolucao →</Link>}
+        </div>
         <p className="mt-1 text-xs text-muted">So voce ve estes numeros, a menos que escolha mostra-los no seu perfil publico.</p>
         <ImpactGrid items={impact} />
         <form action={setImpactVisibility} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
@@ -467,6 +510,7 @@ export default async function DashboardPage({
           {isMentorSide ? (
             <>
               <PendingRequests rows={incoming} />
+              <SuggestionsCard data={suggestions} role={user.role} />
               {reviewSummary && (
                 <Card>
                   <h2 className="font-semibold">Avaliacoes das suas mentorias</h2>
@@ -524,6 +568,7 @@ export default async function DashboardPage({
                   </ul>
                 </Card>
               )}
+              <SuggestionsCard data={suggestions} role={user.role} />
               <Card className="border-accent/40 bg-accent/5">
                 <h2 className="font-semibold">Encontrar mentores</h2>
                 <p className="mt-1 text-sm text-muted">
@@ -551,16 +596,16 @@ export default async function DashboardPage({
                 Projetos, PRs, palestras e eventos — visiveis no seu perfil publico para empresas.
               </p>
               <form action={addContribution} className="mt-3 space-y-3">
-                <input name="title" required placeholder="Titulo da contribuicao" className={inputCls} />
+                <input name="title" required maxLength={150} placeholder="Titulo da contribuicao" className={inputCls} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <input name="url" type="url" placeholder="Link (opcional)" className={inputCls} />
+                  <input name="url" type="text" inputMode="url" maxLength={500} placeholder="Link (opcional, ex.: github.com/meu-projeto)" aria-label="Link da contribuicao" className={inputCls} />
                   <select name="type" className={inputCls}>
                     <option value="projeto">Projeto</option>
                     <option value="open_source">Open source</option>
                     <option value="evento">Evento / palestra</option>
                   </select>
                 </div>
-                <textarea name="description" rows={2} placeholder="O que voce fez?" className={inputCls} />
+                <textarea name="description" rows={2} maxLength={1000} placeholder="O que voce fez?" className={inputCls} />
                 <button className={btnSecondaryCls}>Publicar contribuicao</button>
               </form>
               {myContribs.length > 0 && (

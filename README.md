@@ -1,3 +1,29 @@
+# A Ponte — Hack Brasil 2026 · Trilha Acesso à Educação
+
+> Milhões se formam sem porta de entrada: sem experiência não conseguem o emprego,
+> e sem o emprego não conseguem a experiência. A Ponte quebra o ciclo — mentoria
+> gratuita com profissionais experientes + construção em público = competência
+> provada, não declarada.
+
+## Avalie em 3 minutos
+- **Demo no ar:** https://aponte-eight.vercel.app
+- **Vídeo (produto funcionando):** https://youtu.be/6DFTE044Emg
+- **Conta de teste:** `marcelateste@email.com` / `Pitukapp16@` (perfil mentorada)
+- Roteiro: home → entre com a conta de teste → `/mentores` (compatibilidade
+  calculada e explicável) → `/projetos` → assistente de IA (canto inferior direito)
+
+## Destaques técnicos
+- **Matching determinístico e explicável** — 6 critérios ponderados, sem caixa-preta (tabela abaixo)
+- **Assistente de IA (Gemini)** — responde com base nos textos do próprio site
+- **Privacidade por aceite** — perfil público e consentimentos opcionais, revogáveis
+- **Certificados verificáveis** por código público
+- Mesma query em SQLite (local) e PostgreSQL (Neon/produção) — `src/lib/sql.ts`
+- Testes e2e, backup diário criptografado com restore testado, health check + monitoramento
+
+---
+
+# Documentação completa
+
 # Ponte
 
 Comunidade aberta que conecta **profissionais experientes** (mentores e empresas)
@@ -186,7 +212,17 @@ ADMIN_EMAIL=admin@seudominio.com
 ADMIN_PASSWORD=uma-senha-longa-unica-e-privada
 ```
 
-Depois, entre em `/admin` com esse email e essa senha. **Nao coloque os valores
+Depois, entre em `/admin` com esse email e essa senha. Os dois fatores sao
+obrigatorios: no primeiro acesso o site abre **Admin -> Seguranca** para ler o
+QR code num aplicativo de codigos (Google Authenticator, Microsoft
+Authenticator) e guardar os codigos de recuperacao. O resto do painel so abre
+depois disso, e os acessos seguintes pedem o codigo de 6 digitos. O login do
+admin recusa novas senhas depois de 5 erros do mesmo IP em 15 minutos ou de 20
+erros em 1 hora somando todos os IPs. Emergencia (perdeu o celular e os codigos
+de recuperacao): `ADMIN_2FA_RESET=1` na Vercel libera o painel so com a senha;
+remova a variavel e ative os dois fatores de novo logo depois.
+
+**Nao coloque os valores
 reais no README, no Git, em mensagens de grupo ou no site publico.** Na Vercel,
 as variaveis de ambiente ficam protegidas no projeto e devem ser configuradas
 para Preview e Production.
@@ -228,6 +264,9 @@ Na Vercel o banco precisa ser PostgreSQL: o disco das funcoes serverless e tempo
    projetos e atualizacoes de perfil), cadastre `ADMIN_WHATSAPP` (numero com DDI, ex.: `5511999999999`)
    e `CALLMEBOT_API_KEY` (chave gratuita do CallMeBot). As mensagens levam so nomes, sem e-mails.
    Os mesmos avisos vao por e-mail para `ADMIN_ALERT_EMAIL` quando `RESEND_API_KEY` estiver configurada.
+   Para o chat de duvidas responder com IA, cadastre `GEMINI_API_KEY` (chave gratuita em
+   https://aistudio.google.com/apikey). Opcional: `GEMINI_MODEL` (padrao `gemini-3.8-flash`; se ele estiver sobrecarregado, o site tenta 1 vez o `gemini-flash-lite-latest`). Sem a chave,
+   o chat sempre oferece as 2 opcoes: esperar a equipe (Admin -> Duvidas) ou enviar por e-mail.
    Para os PDFs de certificado sairem com assinatura digital da Ponte, cadastre
    `CERTIFICATE_SIGNING_P12` (arquivo `.p12` do certificado em base64) e
    `CERTIFICATE_SIGNING_PASSWORD` (senha do arquivo). Sem elas, o PDF sai sem assinatura.
@@ -462,6 +501,40 @@ O banco atual nunca e sobrescrito: a copia vai para um banco novo e so depois o 
 ### Trocar a senha da criptografia
 
 Atualize `BACKUP_PASSPHRASE`. As copias anteriores continuam abrindo so com a senha antiga ate vencerem (30 dias), entao guarde as duas durante esse periodo.
+
+## Se uma chave vazar
+
+Uma chave vazou quando apareceu no Git, num print, numa mensagem de grupo, num computador emprestado ou em qualquer lugar fora da Vercel e do GitHub. Troque a chave na hora, na ordem abaixo. **Nunca cole o valor novo no README, no Git ou em mensagens.**
+
+Onde ficam:
+- **Vercel:** projeto `aponte` -> **Settings -> Environment Variables**. Para trocar, clique nos 3 pontos da variavel -> **Edit**, cole o valor novo e salve. A variavel so passa a valer numa publicacao nova: **Deployments -> (ultima publicacao) -> Redeploy**, ou um envio para a `main`.
+- **GitHub:** repositorio `monica1602/aponte` -> **Settings -> Secrets and variables -> Actions** -> segredo -> **Update**.
+
+Depois de cada troca, abra https://aponte-eight.vercel.app/api/saude e confira `{"status":"ok","banco":"ok"}`.
+
+| Segredo | Onde gerar o novo | Onde trocar | Ordem e efeito |
+|---|---|---|---|
+| `ADMIN_PASSWORD` | Crie uma senha longa e unica | Vercel | 1. Edite. 2. Redeploy. Todas as sessoes do admin caem; entre com a senha nova e o codigo. |
+| `DATABASE_URL` (senha do banco) | Neon -> projeto -> **Roles** -> role do site -> **Reset password**. Copie o endereco novo em **Connection Details** | Vercel e GitHub (`BACKUP_DATABASE_URL`) | O endereco antigo para de funcionar no reset, entao o site fica sem banco ate o passo 3 (alguns minutos): faca num horario de pouco uso. 1. Reset no Neon. 2. Edite `DATABASE_URL` na Vercel (se a variavel foi criada pela integracao do Neon, confira se ela ja mudou sozinha). 3. Redeploy. 4. Atualize `BACKUP_DATABASE_URL` no GitHub e rode **Actions -> Backup do banco -> Run workflow** para conferir. |
+| `BREVO_API_KEY` | Brevo -> **SMTP & API -> API Keys** -> **Generate a new API key** | Vercel | 1. Gere a nova. 2. Edite e faca o Redeploy. 3. Teste o "Esqueci a senha". 4. So entao apague a chave antiga no Brevo. |
+| `RESEND_API_KEY` | Resend -> **API Keys** -> **Create API Key** | Vercel | Igual ao Brevo: troque, Redeploy, teste e apague a antiga no Resend. |
+| `CERTIFICATE_SIGNING_P12` e `CERTIFICATE_SIGNING_PASSWORD` | Gere um `.p12` novo com os comandos de "Publicar na Vercel" e uma senha nova | Vercel (as 2 juntas) | 1. Edite as 2. 2. Redeploy. 3. Baixe um PDF de certificado e confira a assinatura. Os PDFs ja baixados continuam com a assinatura antiga; o link de validacao continua valendo. |
+| `CRON_SECRET` | Crie um texto aleatorio longo (ex.: `openssl rand -hex 32`) | Vercel | 1. Edite. 2. Redeploy. A Vercel passa a enviar o novo no proximo lembrete diario. |
+| `GOOGLE_CLIENT_SECRET` | Google Cloud Console -> **APIs e servicos -> Credenciais** -> cliente OAuth -> **Adicionar chave secreta** | Vercel | 1. Crie a nova. 2. Edite e faca o Redeploy. 3. Teste "Entrar com Google". 4. Desative a chave antiga no Google. |
+| `GEMINI_API_KEY` | Google AI Studio -> **API keys** -> **Create API key** | Vercel | 1. Crie a nova. 2. Edite e faca o Redeploy. 3. Pergunte algo no chat de duvidas. 4. Apague a chave antiga no AI Studio. |
+| `CALLMEBOT_API_KEY` | CallMeBot: peca uma chave nova pelo WhatsApp, como no cadastro inicial | Vercel | 1. Edite. 2. Redeploy. Os avisos de WhatsApp ao admin passam a usar a nova. |
+| `BACKUP_DATABASE_URL` | O mesmo endereco novo do banco (linha `DATABASE_URL`) | GitHub | Sempre junto com a troca da senha do banco. |
+| `BACKUP_PASSPHRASE` | Crie uma senha longa | GitHub | Veja "Trocar a senha da criptografia". Guarde a antiga por 30 dias para abrir as copias anteriores. |
+
+Se o vazamento foi do proprio banco (o `DATABASE_URL` completo), troque tambem a `ADMIN_PASSWORD` e, em **Admin -> Seguranca**, use **Trocar o aplicativo** dos dois fatores e **Sair de todos os aparelhos**.
+
+### Conferir a conta da Vercel (a cada 6 meses)
+
+- **Dois fatores ativos:** **Account Settings -> Authentication**.
+- **Codigos de recuperacao** guardados fora do celular (gerenciador de senhas ou papel).
+- **Membros:** em **Settings -> Members** do time, so quem administra a plataforma.
+- **Segundo jeito de entrar:** em **Account Settings -> Authentication**, ligue mais de um metodo (GitHub, Google ou e-mail), para nao perder a conta junto com um deles.
+- **Tokens:** em **Account Settings -> Tokens**, apague os que voce nao reconhece.
 
 ## Monitoramento, logs e disponibilidade
 

@@ -90,6 +90,10 @@ export interface PlatformEvent {
   certificate_theme: string;
   approval_status: string;
   approval_note: string;
+  website_url: string;
+  price_cents: number;
+  payment_url: string;
+  payment_info: string;
   created_at: string;
 }
 
@@ -166,6 +170,13 @@ CREATE TABLE IF NOT EXISTS admin_2fa (
   enabled_at TEXT,
   disabled_at TEXT,
   last_step INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash TEXT PRIMARY KEY,
+  password_tag TEXT NOT NULL,
+  idle_expires_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS admin_recovery_codes (
@@ -586,6 +597,23 @@ CREATE TABLE IF NOT EXISTS data_requests (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   answered_at TEXT
 );
+CREATE TABLE IF NOT EXISTS help_questions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','answered')),
+  answer TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  answered_at TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_deletions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL,
+  deleted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_projects_kind ON projects(kind, visibility, status);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read_at);
 `;
@@ -702,6 +730,10 @@ async function ensureMigrations(db: Db) {
     review_invited_at: "TEXT",
     approval_status: "TEXT NOT NULL DEFAULT 'approved'",
     approval_note: "TEXT NOT NULL DEFAULT ''",
+    website_url: "TEXT NOT NULL DEFAULT ''",
+    price_cents: "INTEGER NOT NULL DEFAULT 0",
+    payment_url: "TEXT NOT NULL DEFAULT ''",
+    payment_info: "TEXT NOT NULL DEFAULT ''",
   });
   await addColumns(db, "reports", { sensitive: "INTEGER NOT NULL DEFAULT 0" });
   await addColumns(db, "certificates", {

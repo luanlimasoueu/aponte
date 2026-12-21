@@ -50,6 +50,8 @@ Object.assign(env, {
   ADMIN_PASSWORD: "Admin@e2e2026",
   ADMIN_ALERT_EMAIL: "alertas@e2e.test",
   CRON_SECRET: "e2e-cron",
+  GEMINI_API_KEY: "e2e",
+  GEMINI_API_URL: `http://127.0.0.1:${process.env.E2E_MAIL_PORT || 3910}`,
   SEED_DEMO: "1",
 });
 if (mode === "aprovacao") env.REQUIRE_APPROVAL = "1";

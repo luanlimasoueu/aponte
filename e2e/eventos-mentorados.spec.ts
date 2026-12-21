@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, brt, login, MAIN, sql, unique } from "./helpers";
+import { adminLogin, brt, login, MAIN, sql, unique } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -18,6 +18,7 @@ test("eventos de mentorados: criar, convidar, aprovacao do admin e inscricao do 
   await form.locator("input[name=starts_at]").fill(brt(60));
   await form.locator("input[name=ends_at]").fill(brt(120));
   await form.locator("input[name=online_url]").fill("https://meet.example.com/grupo");
+  await form.locator("input[name=website_url]").fill("lu.ma/grupo-e2e");
   await form.getByRole("button", { name: "Enviar para aprovacao" }).click();
   await expect(maria.getByText("Este evento aguarda a aprovacao da administracao.")).toBeVisible();
   const eventId = Number(maria.url().match(/eventos\/(\d+)/)?.[1]);
@@ -35,12 +36,9 @@ test("eventos de mentorados: criar, convidar, aprovacao do admin e inscricao do 
   await expect(carlos.getByText(title)).toHaveCount(0);
 
   const admin = await (await browser.newContext({ baseURL: MAIN })).newPage();
-  await admin.goto("/admin/login");
-  await admin.locator("#admin-user").fill(ADMIN.email);
-  await admin.locator("#admin-pass").fill(ADMIN.password);
-  await admin.locator("button[type=submit]").click();
-  await expect(admin).toHaveURL(/\/admin$/);
+  await adminLogin(admin);
   await admin.goto("/admin/eventos");
+  await expect(admin.getByRole("link", { name: "lu.ma/grupo-e2e" })).toHaveAttribute("href", "https://lu.ma/grupo-e2e");
   const card = admin.locator("li").filter({ hasText: title });
   await expect(card.getByText("Convidados: Carlos Lima")).toBeVisible();
   await card.getByRole("button", { name: "Aprovar" }).click();
@@ -50,6 +48,9 @@ test("eventos de mentorados: criar, convidar, aprovacao do admin e inscricao do 
   await expect(carlos.getByText(title)).toBeVisible();
   const note = await sql<{ n: number }>("main", "SELECT COUNT(*) AS n FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.email = ? AND n.link = ?", ["carlos@ponte.dev", `/eventos/${eventId}`]);
   expect(Number(note[0].n)).toBe(1);
+  const network = (email: string) => sql<{ n: number }>("main", "SELECT COUNT(*) AS n FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.email = ? AND n.link = ?", [email, `/eventos/${eventId}#evento-da-rede`]);
+  expect(Number((await network("ana@ponte.dev"))[0].n)).toBe(1);
+  expect(Number((await network("carlos@ponte.dev"))[0].n)).toBe(0);
   await carlos.goto(`/eventos/${eventId}`);
   await expect(carlos.getByText("Maria Clara convidou voce para este evento.")).toBeVisible();
   const request = carlos.locator("form").filter({ has: carlos.locator("input[name=lgpd]") });
@@ -76,11 +77,7 @@ test("eventos de mentorados: recusa com motivo", async ({ browser }) => {
   await expect(maria.getByText("Este evento aguarda a aprovacao da administracao.")).toBeVisible();
 
   const admin = await (await browser.newContext({ baseURL: MAIN })).newPage();
-  await admin.goto("/admin/login");
-  await admin.locator("#admin-user").fill(ADMIN.email);
-  await admin.locator("#admin-pass").fill(ADMIN.password);
-  await admin.locator("button[type=submit]").click();
-  await expect(admin).toHaveURL(/\/admin$/);
+  await adminLogin(admin);
   await admin.goto("/admin/eventos");
   const card = admin.locator("li").filter({ hasText: title });
   await card.locator("input[name=reason]").fill("Faltou a descricao");

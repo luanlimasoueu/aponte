@@ -4,12 +4,14 @@ import { emailUser } from "./user-email";
 export const INVITE_MAX = 50;
 export const PENDING_EVENTS_MAX = 3;
 export const REJECT_REASON_MAX = 300;
+export const NETWORK_ALERT_MAX = 50;
+export const networkEventLink = (id: number) => `/eventos/${id}#evento-da-rede`;
 
 export type InviteRow = { user_id: number; name: string; role: string; status: string; sent_at: string | null; registered: number };
 export type InviteOutcome = "ok" | "self" | "not_found" | "full" | "duplicate" | "blocked";
 export type PendingEvent = {
   id: number; title: string; description: string; modality: string; starts_at: string; ends_at: string; category: string;
-  location: string; city: string; state: string; owner_id: number; owner_name: string; invitees: string;
+  location: string; city: string; state: string; website_url: string; price_cents: number; payment_url: string; owner_id: number; owner_name: string; invitees: string;
 };
 
 type Ev = { id: number; title: string; owner_id: number };
@@ -66,6 +68,7 @@ export async function approveEvent(id: number): Promise<{ event: Ev; invites: nu
   if (!done.changes) return null;
   const event = (await db.prepare("SELECT id, title, owner_id FROM events WHERE id = ?").get(id)) as Ev;
   const invites = await sendHeldInvites(event);
+  await alertEventNetwork(id);
   const text = `A administracao aprovou o evento "${event.title}". Ele ja aparece em Eventos${invites ? " e os convites foram enviados" : ""}.`;
   await notify(event.owner_id, text, `/eventos/${id}`);
   await emailUser(event.owner_id, `Evento aprovado: ${event.title}`, text, "Ver evento", `/eventos/${id}`, "network");
@@ -123,8 +126,38 @@ export async function searchInvitees(eventId: number, ownerId: number, q: string
 
 export async function pendingEvents(): Promise<PendingEvent[]> {
   return (await getDb().prepare(
-    `SELECT e.id, e.title, e.description, e.modality, e.starts_at, e.ends_at, e.category, e.location, e.city, e.state, e.owner_id, u.name AS owner_name,
+    `SELECT e.id, e.title, e.description, e.modality, e.starts_at, e.ends_at, e.category, e.location, e.city, e.state, e.website_url, e.price_cents, e.payment_url, e.owner_id, u.name AS owner_name,
        COALESCE((SELECT GROUP_CONCAT(iu.name, ', ') FROM event_invites i JOIN users iu ON iu.id = i.user_id WHERE i.event_id = e.id), '') AS invitees
      FROM events e JOIN users u ON u.id = e.owner_id WHERE e.approval_status = 'pending' AND e.status = 'draft' ORDER BY e.created_at`
   ).all()) as unknown as PendingEvent[];
+}
+
+/** Avisa no sino, uma vez por evento, a rede ativa de quem publicou (mentorias e vinculos com empresa), sem quem ja foi convidado. */
+export async function alertEventNetwork(eventId: number): Promise<number[]> {
+  const db = getDb();
+  const e = (await db.prepare(
+    "SELECT e.id, e.title, e.owner_id, e.status, e.approval_status, u.name FROM events e JOIN users u ON u.id = e.owner_id WHERE e.id = ?"
+  ).get(eventId)) as { id: number; title: string; owner_id: number; status: string; approval_status: string; name: string } | undefined;
+  if (!e || e.status !== "published" || e.approval_status !== "approved") return [];
+  const link = networkEventLink(Number(e.id));
+  if (await db.prepare("SELECT 1 FROM notifications WHERE link = ?").get(link)) return [];
+  const o = Number(e.owner_id);
+  const rows = (await db.prepare(
+    `SELECT u.id FROM users u JOIN (
+       SELECT mentee_id AS uid FROM mentorships WHERE status = 'active' AND mentor_id = ?
+       UNION SELECT mentor_id FROM mentorships WHERE status = 'active' AND mentee_id = ?
+       UNION SELECT member_id FROM company_links WHERE status = 'active' AND company_id = ?
+       UNION SELECT company_id FROM company_links WHERE status = 'active' AND member_id = ?
+     ) n ON n.uid = u.id
+     WHERE u.account_status = 'active' AND u.id <> ?
+       AND NOT EXISTS (SELECT 1 FROM event_invites i WHERE i.event_id = ? AND i.user_id = u.id)
+       AND NOT EXISTS (
+         SELECT 1 FROM user_blocks b
+         WHERE (b.blocker_id = ? AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = ?)
+       )
+     ORDER BY u.id LIMIT ${NETWORK_ALERT_MAX}`
+  ).all(o, o, o, o, o, Number(e.id), o, o)) as unknown as { id: number }[];
+  const ids = rows.map((r) => Number(r.id));
+  for (const id of ids) await notify(id, `${e.name} publicou um evento: ${e.title}`, link);
+  return ids;
 }

@@ -1,0 +1,36 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { HelpChat, useHelpChat } from "@/components/help-chat";
+
+export function HelpWidget({ loggedIn }: { loggedIn: boolean }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const chat = useHelpChat();
+  if (path.startsWith("/admin") || path === "/duvidas") return null;
+  return (
+    <>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+          className="fixed bottom-5 right-5 z-40 cursor-pointer rounded-full bg-accent px-4 py-3 text-sm font-bold text-ink shadow-xl shadow-black/40 transition-colors hover:bg-accent-strong">
+          ? Tire sua dúvida
+        </button>
+      )}
+      <div role="dialog" aria-label="Dúvidas sobre a Ponte" hidden={!open}
+        className="fixed inset-0 z-50 sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[560px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[380px]">
+        <HelpChat loggedIn={loggedIn} chat={chat} className="h-full sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl sm:shadow-black/50"
+          header={
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent">IA</span>
+              <div className="min-w-0">
+                <p className="font-semibold">Dúvidas sobre a Ponte</p>
+                <p className="text-xs text-muted">Assistente da Ponte</p>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Fechar" className="ml-auto cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-muted hover:text-fg">×</button>
+            </div>
+          } />
+      </div>
+    </>
+  );
+}

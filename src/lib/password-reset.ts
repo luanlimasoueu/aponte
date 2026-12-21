@@ -1,10 +1,12 @@
 "use server";
 
 import { mailConfigured, sendMail } from "./mail";
+import { clearLoginAttempts } from "./login-guard";
 import { log } from "./log";
 import crypto from "node:crypto";
 import { passwordProblem } from "./password-policy";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { siteUrlFrom } from "./environment";
 import { getDb, hashPassword } from "./db";
 import { createSession } from "./auth";
@@ -74,7 +76,8 @@ export async function requestPasswordReset(formData: FormData) {
     await getDb()
       .prepare("INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?,?,?)")
       .run(user.id, hashToken(token), Date.now() + TTL_MS);
-    await sendResetEmail(email, user.name, `${await siteUrl()}/redefinir-senha?token=${token}`);
+    const link = `${await siteUrl()}/redefinir-senha?token=${token}`;
+    after(() => sendResetEmail(email, user.name, link));
   }
   // Same answer whether or not the email exists, so accounts can't be discovered.
   back("/esqueci-senha", "msg", "Se este email estiver cadastrado, enviamos um link para redefinir a senha. Confira a caixa de entrada e o spam.");
@@ -102,6 +105,8 @@ export async function resetPassword(formData: FormData) {
   await getDb().prepare("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?").run(hashPassword(password), row!.user_id);
   await getDb().prepare("UPDATE password_resets SET used_at = datetime('now') WHERE id = ?").run(row!.id);
   await getDb().prepare("DELETE FROM sessions WHERE user_id = ?").run(row!.user_id);
+  const owner = (await getDb().prepare("SELECT email FROM users WHERE id = ?").get(row!.user_id)) as { email: string } | undefined;
+  if (owner) await clearLoginAttempts(owner.email);
   await createSession(row!.user_id);
   back("/dashboard", "msg", "Senha redefinida. Voce ja esta conectado(a).");
 }

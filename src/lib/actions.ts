@@ -7,23 +7,30 @@ import crypto from "node:crypto";
 import { audit, getDb, getProfile, hashPassword, notify, saveProfile, verifyPassword, type User } from "./db";
 import {
   clearAdminPending,
+  clearAdminSetup,
   createAdminPending,
   createAdminSession,
+  createAdminSetup,
   createSession,
   destroyAdminSession,
   destroySession,
   getSessionUser,
   hasAdminPending,
+  hasAdminSetup,
   isAdmin,
 } from "./auth";
 import { activeTwoFactor, checkSecondFactor, disableTwoFactor, enableTwoFactor, twoFactorResetOn } from "./admin-2fa";
+import { closeAllAdminSessions } from "./admin-sessions";
+import { PAYMENT_INFO_MAX, PRICE_MAX_CENTS, PRICE_MIN_CENTS, parsePrice } from "./event-price";
 import { alertAdmin, ROLE_PT } from "./admin-alert";
 import { passwordProblem } from "./password-policy";
 import { emailUser } from "./user-email";
-import { bareUrl } from "./url";
+import { alertMatchingMentees } from "./opportunity-alerts";
+import { LINK_RE, bareUrl } from "./url";
 import { checkInWindow, checkOutOpen, eventEnded, eventStarted, spTime } from "./event-time";
+import { adminLoginLimits, claimOwnerWarning, clearLoginAttempts, loginLimits, passwordMatches, progressiveWait, sameSecret, waitSecondsMessage } from "./login-guard";
 import { looksLikeBot, signupAlertText, SIGNUP_SITE_LIMIT } from "./signup-guard";
-import { blockedFor, clearAttempts, recordAttempt, tooManyMessage } from "./rate-limit";
+import { blockedFor, recordAttempt, tooManyMessage } from "./rate-limit";
 import { clientIp, requireVerified, safeReturn, siteUrl } from "./session";
 import { pendingLegalDocs, recordLegalAcceptance } from "./legal-acceptance";
 import { recordConsent, recordConsentChanges } from "./consents";
@@ -42,10 +49,16 @@ import {
 } from "./my-data";
 import { MESSAGE_EMAIL_GAP_MIN, MESSAGE_LIMIT, canMessageDirect, conversationBetween, getConversation, messageProblem, otherOf, pair, type ConversationRow } from "./messages";
 import { MENTEE_EVENT_CATEGORIES } from "./catalog";
-import { PENDING_EVENTS_MAX, REJECT_REASON_MAX, addInvite as addEventInvite, approveEvent, declineInvite, pendingEventCount, rejectEvent } from "./event-invites";
+import { PENDING_EVENTS_MAX, REJECT_REASON_MAX, addInvite as addEventInvite, alertEventNetwork, approveEvent, declineInvite, pendingEventCount, rejectEvent } from "./event-invites";
+import { DELETE_KINDS, DELETE_KIND_PT, DELETE_REASON_MAX, deleteAsAdmin, type DeleteKind } from "./admin-delete";
 import { adminConfirmEmail, createVerificationToken, sendVerificationEmail, markVerificationUsed, verificationTarget } from "./email-verification";
 
-const LINK_RE = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]\S*)?$/i;
+const WEBSITE_MAX = 500;
+const CONTRIBUTION_TITLE_MAX = 150;
+const CONTRIBUTION_DESCRIPTION_MAX = 1000;
+const OPPORTUNITY_TITLE_MAX = 150;
+const OPPORTUNITY_DESCRIPTION_MAX = 1000;
+const OPPORTUNITY_SKILLS_MAX = 300;
 
 async function nameOf(id: number): Promise<string> {
   const r = (await getDb().prepare("SELECT name FROM users WHERE id = ?").get(id)) as { name: string } | undefined;
@@ -101,17 +114,16 @@ export async function adminLogin(formData: FormData) {
   const email = str(formData, "email").toLowerCase();
   const password = str(formData, "password");
   const ip = await clientIp();
-  const adminLimit = [{ action: "admin_login", subject: `ip:${ip}`, max: 5, windowMin: 15 }];
-  const wait = await blockedFor(adminLimit);
+  const limits = adminLoginLimits(ip);
+  const wait = await blockedFor([limits.ip, limits.site]);
   if (wait) back("/admin/login", "error", tooManyMessage(wait));
   const expected = process.env.ADMIN_PASSWORD;
-  const ok =
-    !!expected &&
-    email === (process.env.ADMIN_EMAIL ?? "").toLowerCase() &&
-    password === expected;
-  if (!ok) {
-    await recordAttempt("admin_login", [`ip:${ip}`]);
-    if (await blockedFor(adminLimit)) await alertAdmin("Login da administracao bloqueado por 15 minutos depois de 5 tentativas erradas");
+  const emailOk = sameSecret(email, (process.env.ADMIN_EMAIL ?? "").toLowerCase());
+  const passwordOk = sameSecret(password, expected ?? "");
+  if (!expected || !emailOk || !passwordOk) {
+    await recordAttempt("admin_login", [limits.ip.subject, limits.site.subject]);
+    if (await blockedFor([limits.site])) await alertAdmin("Login da administracao bloqueado por 1 hora depois de 20 tentativas erradas vindas de varios IPs");
+    else if (await blockedFor([limits.ip])) await alertAdmin("Login da administracao bloqueado por 15 minutos depois de 5 tentativas erradas");
     back("/admin/login", "error", "Credenciais invalidas.");
   }
   if (twoFactorResetOn()) {
@@ -123,6 +135,9 @@ export async function adminLogin(formData: FormData) {
   } else if (await activeTwoFactor()) {
     await createAdminPending();
     redirect("/admin/login/codigo");
+  } else {
+    await createAdminSetup();
+    redirect("/admin/seguranca");
   }
   await createAdminSession();
   redirect("/admin");
@@ -149,11 +164,13 @@ export async function adminVerifyCode(formData: FormData) {
 const RECOVERY_COOKIE = "ponte_admin_recovery";
 
 export async function enableAdminTwoFactor(formData: FormData) {
-  if (!(await isAdmin())) redirect("/admin/login");
+  if (!(await isAdmin()) && !(await hasAdminSetup())) redirect("/admin/login");
   if (twoFactorResetOn()) back("/admin/seguranca", "error", "Remova ADMIN_2FA_RESET da Vercel antes de ativar.");
   const codes = await enableTwoFactor(str(formData, "code").replace(/\s/g, ""));
   if (!codes) back("/admin/seguranca", "error", "Codigo invalido. Confira o codigo atual no aplicativo e tente de novo.");
   await audit(null, "admin.2fa_enabled", "admin", null);
+  await clearAdminSetup();
+  await createAdminSession();
   (await cookies()).set(RECOVERY_COOKIE, codes.join(","), {
     httpOnly: true,
     sameSite: "lax",
@@ -177,12 +194,23 @@ export async function disableAdminTwoFactor(formData: FormData) {
   }
   await disableTwoFactor();
   await audit(null, "admin.2fa_disabled", "admin", null);
-  back("/admin/seguranca", "msg", "Dois fatores desligados. O login da administracao volta a pedir so e-mail e senha.");
+  await destroyAdminSession();
+  await closeAllAdminSessions();
+  await createAdminSetup();
+  back("/admin/seguranca", "msg", "Aplicativo antigo desligado. Leia o novo QR code para voltar ao painel.");
 }
 
 export async function adminLogout() {
   await destroyAdminSession();
   redirect("/admin/login");
+}
+
+export async function adminLogoutEverywhere() {
+  if (!(await isAdmin())) redirect("/admin/login");
+  await destroyAdminSession();
+  await closeAllAdminSessions();
+  await audit(null, "admin.sessions_closed", "admin", null);
+  back("/admin/login", "msg", "Todas as sessoes da administracao foram encerradas, inclusive esta. Entre de novo.");
 }
 
 export async function addInvite(formData: FormData) {
@@ -217,19 +245,21 @@ export async function login(formData: FormData) {
   const email = str(formData, "email").toLowerCase();
   const password = str(formData, "password");
   const ip = await clientIp();
-  const emailLimit = { action: "login", subject: `email:${email}`, max: 5, windowMin: 15 };
-  const wait = await blockedFor([emailLimit, { action: "login", subject: `ip:${ip}`, max: 30, windowMin: 15 }]);
+  const limits = loginLimits(email, ip);
+  const wait = await blockedFor([limits.pair, limits.email, limits.ip]);
   if (wait) back(loginPage, "error", tooManyMessage(wait));
+  const seconds = await progressiveWait(limits.pair);
+  if (seconds) back(loginPage, "error", waitSecondsMessage(seconds));
   const user = await getDb().prepare("SELECT * FROM users WHERE email = ?").get(email) as
     | User
     | undefined;
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    await recordAttempt("login", [emailLimit.subject, `ip:${ip}`]);
-    if (user && (await blockedFor([emailLimit]))) {
+  if (!passwordMatches(password, user?.password_hash) || !user) {
+    await recordAttempt("login", [limits.pair.subject, limits.email.subject, limits.ip.subject]);
+    if (user && (await blockedFor([limits.pair, limits.email])) && (await claimOwnerWarning(email))) {
       await emailUser(
         user.id,
         "Varias tentativas de entrar na sua conta",
-        "Houve varias tentativas de entrar na sua conta com a senha errada. Por seguranca, o login ficou bloqueado por 15 minutos. Se nao foi voce, recomendamos trocar sua senha.",
+        "Houve varias tentativas de entrar na sua conta com a senha errada. Por seguranca, novas tentativas foram bloqueadas por um tempo. Se nao foi voce, recomendamos trocar sua senha: isso tambem libera o login na hora.",
         "Trocar minha senha",
         "/esqueci-senha",
         "essential"
@@ -237,7 +267,7 @@ export async function login(formData: FormData) {
     }
     back(loginPage, "error", "Email ou senha incorretos.");
   }
-  await clearAttempts("login", emailLimit.subject);
+  await clearLoginAttempts(email);
   if (user!.account_status === "pending" && !REQUIRE_APPROVAL) {
     // Accounts created while approval was required are released automatically.
     await getDb().prepare("UPDATE users SET account_status = 'active' WHERE id = ?").run(user!.id);
@@ -276,6 +306,9 @@ export async function registerAccount(formData: FormData) {
   if (looksLikeBot(formData)) back(ret, "error", "Nao foi possivel criar a conta. Aguarde alguns segundos e tente de novo.");
   const wait = await blockedFor([{ action: "signup", subject: `ip:${ip}`, max: 20, windowMin: 60 }]);
   if (wait) back(ret, "error", tooManyMessage(wait));
+  const repeatedLimit = { action: "signup_repeated", subject: `ip:${ip}`, max: 5, windowMin: 60 };
+  const repeatedWait = await blockedFor([repeatedLimit]);
+  if (repeatedWait) back(ret, "error", tooManyMessage(repeatedWait));
   const siteWait = await blockedFor([SIGNUP_SITE_LIMIT]);
   if (siteWait) back(ret, "error", `Muitos cadastros agora. Tente de novo em ${siteWait} minuto${siteWait > 1 ? "s" : ""}.`);
   if (name.length < 2) back(ret, "error", "Informe seu nome (ou o nome da empresa) com pelo menos 2 caracteres.");
@@ -294,6 +327,7 @@ export async function registerAccount(formData: FormData) {
   }
   const db = getDb();
   if (await db.prepare("SELECT id FROM users WHERE email = ?").get(email)) {
+    await recordAttempt(repeatedLimit.action, [repeatedLimit.subject]);
     back(ret, "error", "Este email ja possui cadastro.");
   }
   const result = await db.prepare(
@@ -432,6 +466,7 @@ export async function deleteAccount(formData: FormData) {
   await getDb().prepare("DELETE FROM legal_acceptances WHERE user_id = ?").run(user.id);
   await getDb().prepare("DELETE FROM consent_events WHERE user_id = ?").run(user.id);
   await getDb().prepare("DELETE FROM data_requests WHERE user_id = ?").run(user.id);
+  await getDb().prepare("DELETE FROM help_questions WHERE user_id = ?").run(user.id);
   await getDb().prepare("DELETE FROM email_changes WHERE user_id = ?").run(user.id);
   await getDb().prepare("DELETE FROM certificate_history WHERE certificate_id IN (SELECT id FROM certificates WHERE user_id = ?)").run(user.id);
   await getDb().prepare("UPDATE messages SET body = NULL WHERE sender_id = ?").run(user.id);
@@ -672,6 +707,13 @@ export async function addContribution(formData: FormData) {
   if (user.role !== "mentee") redirect("/dashboard");
   const title = str(formData, "title");
   if (!title) back("/dashboard", "error", "Titulo da contribuicao e obrigatorio.");
+  if (title.length > CONTRIBUTION_TITLE_MAX) back("/dashboard", "error", `Titulo da contribuicao: use no maximo ${CONTRIBUTION_TITLE_MAX} caracteres.`);
+  const url = bareUrl(str(formData, "url"));
+  if (url && (url.length > WEBSITE_MAX || !LINK_RE.test(url))) {
+    back("/dashboard", "error", "Link da contribuicao: informe um endereco valido, por exemplo github.com/meu-projeto");
+  }
+  const description = str(formData, "description");
+  if (description.length > CONTRIBUTION_DESCRIPTION_MAX) back("/dashboard", "error", `Descricao da contribuicao: use no maximo ${CONTRIBUTION_DESCRIPTION_MAX} caracteres.`);
   await getDb()
     .prepare(
       "INSERT INTO contributions (user_id, title, url, type, description) VALUES (?,?,?,?,?)"
@@ -679,9 +721,9 @@ export async function addContribution(formData: FormData) {
     .run(
       user.id,
       title,
-      str(formData, "url"),
+      url,
       str(formData, "type") || "projeto",
-      str(formData, "description")
+      description
     );
   back("/dashboard", "msg", "Contribuicao publicada no seu perfil.");
 }
@@ -736,11 +778,17 @@ export async function addOpportunity(formData: FormData) {
   if (!title || !["open_source", "evento", "vaga"].includes(type)) {
     back("/dashboard", "error", "Preencha titulo e tipo da oportunidade.");
   }
-  await getDb()
+  if (title.length > OPPORTUNITY_TITLE_MAX) back("/dashboard", "error", `Titulo da oportunidade: use no maximo ${OPPORTUNITY_TITLE_MAX} caracteres.`);
+  const description = str(formData, "description");
+  if (description.length > OPPORTUNITY_DESCRIPTION_MAX) back("/dashboard", "error", `Descricao da oportunidade: use no maximo ${OPPORTUNITY_DESCRIPTION_MAX} caracteres.`);
+  const skills = str(formData, "skills");
+  if (skills.length > OPPORTUNITY_SKILLS_MAX) back("/dashboard", "error", `Skills da oportunidade: use no maximo ${OPPORTUNITY_SKILLS_MAX} caracteres.`);
+  const r = await getDb()
     .prepare(
       "INSERT INTO opportunities (owner_id, type, title, description, skills) VALUES (?,?,?,?,?)"
     )
-    .run(user.id, type, title, str(formData, "description"), str(formData, "skills"));
+    .run(user.id, type, title, description, skills);
+  await alertMatchingMentees({ id: Number(r.lastInsertRowid), ownerId: user.id, title, skills });
   back("/dashboard", "msg", "Oportunidade publicada.");
 }
 
@@ -767,6 +815,7 @@ export async function createEvent(formData: FormData) {
   const startsAt = str(formData, "starts_at");
   const endsAt = str(formData, "ends_at");
   const onlineUrl = bareUrl(str(formData, "online_url"));
+  const websiteUrl = bareUrl(str(formData, "website_url"));
   const location = str(formData, "location");
   const capacityText = str(formData, "capacity");
   const capacity = capacityText ? Number(capacityText) : null;
@@ -786,24 +835,30 @@ export async function createEvent(formData: FormData) {
   if ((modality === "in_person" || modality === "hybrid") && !location) {
     back("/dashboard", "error", "Informe o local do evento presencial.");
   }
+  if (websiteUrl && (websiteUrl.length > WEBSITE_MAX || !LINK_RE.test(websiteUrl))) {
+    back("/dashboard", "error", "Site oficial do evento: informe um endereco valido, por exemplo lu.ma/meu-evento");
+  }
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) {
     back("/dashboard", "error", "A capacidade deve ser um numero inteiro maior que zero.");
   }
+  const pricing = pricingFields(formData, "/dashboard");
 
   const result = await getDb()
     .prepare(
-      `INSERT INTO events (owner_id, title, description, modality, starts_at, ends_at, online_url, location, capacity, require_approval, category, city, state, organizer, certificate_theme, status, approval_status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+      `INSERT INTO events (owner_id, title, description, modality, starts_at, ends_at, online_url, location, capacity, require_approval, category, city, state, organizer, certificate_theme, status, approval_status, website_url, price_cents, payment_url, payment_info)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .run(
       user.id, title, str(formData, "description"), modality, startsAt, endsAt,
-      onlineUrl, location, capacity, formData.get("require_approval") === "on" ? 1 : 0,
+      onlineUrl, location, capacity, pricing.priceCents > 0 || formData.get("require_approval") === "on" ? 1 : 0,
       str(formData, "category"), str(formData, "city"), str(formData, "state").toUpperCase().slice(0, 2),
       str(formData, "organizer") || user.name, validCertificateTheme(str(formData, "certificate_theme")),
-      mentee ? "draft" : "published", mentee ? "pending" : "approved"
+      mentee ? "draft" : "published", mentee ? "pending" : "approved", websiteUrl,
+      pricing.priceCents, pricing.paymentUrl, pricing.paymentInfo
     );
   const eventId = Number(result.lastInsertRowid);
   await audit(user.id, "event.created", "event", eventId);
+  if (!mentee) await alertEventNetwork(eventId);
   if (mentee) {
     await alertAdmin(`Evento aguardando aprovacao: "${title}" por ${user.name} (${ROLE_PT[user.role] ?? user.role}). Aprove ou recuse em Admin > Eventos.`);
     back(`/eventos/${eventId}`, "msg", "Evento enviado para a aprovacao da administracao. Ja pode convidar pessoas: os convites saem quando ele for aprovado.");
@@ -811,9 +866,24 @@ export async function createEvent(formData: FormData) {
   back("/dashboard", "msg", "Evento publicado e pronto para receber inscricoes.");
 }
 
+function pricingFields(formData: FormData, ret: string): { priceCents: number; paymentUrl: string; paymentInfo: string } {
+  if (str(formData, "pricing") !== "paid") return { priceCents: 0, paymentUrl: "", paymentInfo: "" };
+  const priceCents = parsePrice(str(formData, "price"));
+  if (priceCents === null || priceCents < PRICE_MIN_CENTS || priceCents > PRICE_MAX_CENTS) {
+    back(ret, "error", "Valor do evento: informe um valor entre R$ 1,00 e R$ 5.000,00, por exemplo 50,00");
+  }
+  const paymentUrl = bareUrl(str(formData, "payment_url"));
+  if (paymentUrl && (paymentUrl.length > WEBSITE_MAX || !LINK_RE.test(paymentUrl))) {
+    back(ret, "error", "Link de pagamento: informe um endereco valido, por exemplo sympla.com.br/meu-evento");
+  }
+  const paymentInfo = str(formData, "payment_info");
+  if (paymentInfo.length > PAYMENT_INFO_MAX) back(ret, "error", `Instrucoes de pagamento: use no maximo ${PAYMENT_INFO_MAX} caracteres.`);
+  return { priceCents, paymentUrl, paymentInfo };
+}
+
 type EditableEvent = {
   id: number; title: string; owner_id: number; status: string; approval_status: string; modality: string; starts_at: string; ends_at: string;
-  online_url: string; location: string; city: string; state: string;
+  online_url: string; location: string; city: string; state: string; price_cents: number;
 };
 
 export async function updateEvent(formData: FormData) {
@@ -822,7 +892,7 @@ export async function updateEvent(formData: FormData) {
   const ret = `/meus-eventos/${Number.isInteger(id) && id > 0 ? id : 0}/editar`;
   const db = getDb();
   const event = (await db.prepare(
-    "SELECT id, title, owner_id, status, approval_status, modality, starts_at, ends_at, online_url, location, city, state FROM events WHERE id = ? AND owner_id = ?"
+    "SELECT id, title, owner_id, status, approval_status, modality, starts_at, ends_at, online_url, location, city, state, price_cents FROM events WHERE id = ? AND owner_id = ?"
   ).get(id, user.id)) as EditableEvent | undefined;
   if (!event) back("/meus-eventos", "error", "Evento nao encontrado ou voce nao e quem o cadastrou.");
   if (event.status === "cancelled") back("/meus-eventos", "error", "Evento cancelado nao pode ser editado.");
@@ -835,6 +905,7 @@ export async function updateEvent(formData: FormData) {
   const startsAt = str(formData, "starts_at");
   const endsAt = str(formData, "ends_at");
   const onlineUrl = bareUrl(str(formData, "online_url"));
+  const websiteUrl = bareUrl(str(formData, "website_url"));
   const location = str(formData, "location");
   const city = str(formData, "city");
   const state = str(formData, "state").toUpperCase().slice(0, 2);
@@ -850,9 +921,13 @@ export async function updateEvent(formData: FormData) {
     back(ret, "error", "Link do encontro: informe um endereco valido, por exemplo meet.google.com/abc-defg-hij");
   }
   if ((modality === "in_person" || modality === "hybrid") && !location) back(ret, "error", "Informe o local do evento presencial.");
+  if (websiteUrl && (websiteUrl.length > WEBSITE_MAX || !LINK_RE.test(websiteUrl))) {
+    back(ret, "error", "Site oficial do evento: informe um endereco valido, por exemplo lu.ma/meu-evento");
+  }
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) {
     back(ret, "error", "A capacidade deve ser um numero inteiro maior que zero.");
   }
+  const pricing = pricingFields(formData, ret);
   const approved = (await db.prepare("SELECT COUNT(*) AS count FROM event_registrations WHERE event_id = ? AND status = 'approved'").get(id)) as { count: number };
   if (capacity !== null && capacity < Number(approved.count)) {
     back(ret, "error", `O evento ja tem ${approved.count} inscricoes confirmadas. As vagas nao podem ficar abaixo disso.`);
@@ -860,10 +935,12 @@ export async function updateEvent(formData: FormData) {
 
   await db.prepare(
     `UPDATE events SET title = ?, description = ?, modality = ?, starts_at = ?, ends_at = ?, online_url = ?, location = ?, capacity = ?,
-       require_approval = ?, category = ?, city = ?, state = ?, certificate_theme = ? WHERE id = ? AND owner_id = ?`
+       require_approval = ?, category = ?, city = ?, state = ?, certificate_theme = ?, website_url = ?,
+       price_cents = ?, payment_url = ?, payment_info = ? WHERE id = ? AND owner_id = ?`
   ).run(
     title, str(formData, "description"), modality, startsAt, endsAt, onlineUrl, location, capacity,
-    formData.get("require_approval") === "on" ? 1 : 0, str(formData, "category"), city, state, validCertificateTheme(str(formData, "certificate_theme")), id, user.id
+    pricing.priceCents > 0 || formData.get("require_approval") === "on" ? 1 : 0, str(formData, "category"), city, state, validCertificateTheme(str(formData, "certificate_theme")), websiteUrl,
+    pricing.priceCents, pricing.paymentUrl, pricing.paymentInfo, id, user.id
   );
   await audit(user.id, "event.updated", "event", id);
 
@@ -872,6 +949,7 @@ export async function updateEvent(formData: FormData) {
   if (event.modality !== modality) changes.push("modalidade");
   if (event.online_url !== onlineUrl) changes.push("link");
   if (event.location !== location || event.city !== city || event.state !== state) changes.push("local");
+  if (Number(event.price_cents) !== pricing.priceCents) changes.push("valor");
   if (changes.length) {
     const people = (await db.prepare(
       "SELECT user_id FROM event_registrations WHERE event_id = ? AND status IN ('requested','approved','waitlist')"
@@ -983,18 +1061,22 @@ export async function requestEventAccess(formData: FormData) {
   const db = getDb();
   const event = await db
     .prepare("SELECT * FROM events WHERE id = ? AND status = 'published'")
-    .get(eventId) as { id: number; owner_id: number; capacity: number | null; require_approval: number } | undefined;
+    .get(eventId) as { id: number; owner_id: number; capacity: number | null; require_approval: number; price_cents: number } | undefined;
   if (!event) back(ret, "error", "Evento nao encontrado ou indisponivel.");
   if (event!.owner_id === user.id) back(ret, "error", "Voce nao pode se inscrever no proprio evento.");
   if (formData.get("lgpd") !== "on") {
     back(ret, "error", "Para se inscrever, confirme que leu o aviso de privacidade do evento.");
+  }
+  const paid = Number(event!.price_cents) > 0;
+  if (paid && formData.get("paid_ack") !== "on") {
+    back(ret, "error", "Evento pago: confirme que entendeu que o pagamento e feito direto com o organizador.");
   }
   const filled = await db
     .prepare("SELECT COUNT(*) AS count FROM event_registrations WHERE event_id = ? AND status IN ('requested','approved')")
     .get(eventId) as { count: number };
   const status = event!.capacity !== null && filled.count >= event!.capacity
     ? "waitlist"
-    : event!.require_approval
+    : event!.require_approval || paid
       ? "requested"
       : "approved";
   const communications = formData.get("communications") === "on";
@@ -1035,7 +1117,9 @@ export async function requestEventAccess(formData: FormData) {
   }
   const messages: Record<string, string> = {
     approved: "Inscricao confirmada.",
-    requested: "Solicitacao enviada para aprovacao do organizador.",
+    requested: paid
+      ? "Solicitacao enviada. Faca o pagamento como indicado na pagina do evento: o organizador confirma a inscricao depois de conferir."
+      : "Solicitacao enviada para aprovacao do organizador.",
     waitlist: "Evento lotado. Voce entrou na lista de espera.",
   };
   back(ret, "msg", messages[status]);
@@ -1938,6 +2022,20 @@ export async function adminConfirmUserEmail(formData: FormData) {
   if (!(await adminConfirmEmail(id))) back(path, "error", "Este e-mail nao esta aguardando confirmacao.");
   await audit(null, "email.verified_by_admin", "user", id);
   back(path, "msg", "E-mail confirmado. A pessoa ja pode usar todas as funcoes.");
+}
+
+export async function adminDelete(formData: FormData) {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const kind = str(formData, "kind") as DeleteKind;
+  const id = Number(formData.get("id"));
+  if (!DELETE_KINDS.includes(kind) || !Number.isInteger(id) || id <= 0) back("/admin", "error", "Item invalido.");
+  const ret = `/admin/excluir/${kind}/${id}`;
+  const reason = str(formData, "reason").slice(0, DELETE_REASON_MAX);
+  if (reason.length < 3) back(ret, "error", "Escreva o motivo da exclusao.");
+  if (formData.get("confirm") !== "1") back(ret, "error", "Marque a confirmacao para excluir definitivamente.");
+  const done = await deleteAsAdmin(kind, id, reason);
+  if (!done) back("/admin", "error", "Nao encontrado. Talvez ja tenha sido excluido.");
+  back(done.list, "msg", `${DELETE_KIND_PT[kind]} "${done.title}" excluido(a) definitivamente. Motivo registrado.`);
 }
 
 export async function submitReview(formData: FormData) {

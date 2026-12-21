@@ -9,6 +9,8 @@ import { adminConfirmUserEmail } from "@/lib/actions";
 import { externalHref } from "@/lib/url";
 import { ACCEPTANCE_SOURCE_PT, LEGAL_DOC_PT } from "@/lib/legal-acceptance";
 import { CONSENT_PT, CONSENT_SOURCE_PT } from "@/lib/consents";
+import { companyEvolution, menteeEvolution, mentorEvolution } from "@/lib/evolution";
+import { CompanyEvolutionView, MenteeEvolutionView, MentorEvolutionView } from "@/components/evolution";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin — dados do cadastro" };
@@ -61,6 +63,9 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
   const { user, row, contributions, registrations, goals, acceptances, consents } = detail;
   const role = String(user.role);
   const back = role === "mentee" ? "/admin/mentorados" : role === "mentor" ? "/admin/mentores" : "/admin/empresas";
+  const evolution = role === "mentee" ? await menteeEvolution(Number(user.id)) : null;
+  const mentorEvo = role === "mentor" ? await mentorEvolution(Number(user.id)) : null;
+  const companyEvo = role === "company" ? await companyEvolution(Number(user.id)) : null;
   const profileEntries = Object.entries(row.profile).filter(([, v]) => (Array.isArray(v) ? v.length : v));
   return (
     <div className="py-8">
@@ -70,6 +75,7 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
         <h1 className="text-2xl font-bold">{String(user.name)}</h1>
         <Badge kind={role} label={ROLE_LABELS[role]} />
         <Link href={`/pessoas/${row.id}`} className="text-sm text-accent hover:underline">Ver perfil publico</Link>
+        <Link href={`/admin/excluir/conta/${row.id}`} className="text-sm text-red-300 hover:underline">Excluir conta</Link>
       </div>
       <Flash params={await searchParams} />
       <p className="mb-6 text-xs text-amber-200/80">Dados pessoais protegidos pela LGPD. Use apenas para a gestao da plataforma.</p>
@@ -110,6 +116,14 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
             {role === "company" && <><RefList title="Mentores" items={row.mentorsLinked} /><RefList title="Mentorados" items={row.menteesLinked} /><RefList title="Projetos que colocou" items={row.projects.filter((p) => p.extra === "criou")} project /><RefList title="Trabalhando junto" items={row.jointProjects} project /></>}
           </div>
         </Card>
+        {(evolution || mentorEvo || companyEvo) && (
+          <section className="lg:col-span-2" aria-labelledby="evolucao">
+            <h2 id="evolucao" className="mb-3 text-lg font-semibold">Evolucao</h2>
+            {evolution && <MenteeEvolutionView data={evolution} />}
+            {mentorEvo && <MentorEvolutionView data={mentorEvo} />}
+            {companyEvo && <CompanyEvolutionView data={companyEvo} />}
+          </section>
+        )}
         <Card className="lg:col-span-2">
           <h2 className="mb-3 font-semibold">Historico de aceites dos documentos</h2>
           {acceptances.length === 0 ? <p className="text-sm text-muted">—</p> : (

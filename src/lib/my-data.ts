@@ -71,6 +71,7 @@ export const MY_DATA_SECTIONS = {
   tarefas_de_projetos: "Tarefas de projetos",
   entregas_em_projetos: "Entregas em projetos",
   notificacoes: "Notificacoes",
+  duvidas_para_equipe: "Duvidas enviadas a equipe",
   pedidos_sobre_dados: "Pedidos sobre seus dados",
   registro_de_acoes: "Registro das suas acoes (auditoria)",
 } as const;
@@ -205,6 +206,7 @@ export async function collectMyData(userId: number): Promise<MyData | null> {
        FROM reviews r LEFT JOIN events e ON e.id = r.event_id LEFT JOIN users s ON s.id = r.subject_id WHERE r.author_id = ? ORDER BY r.created_at`
     ),
     notificacoes: await all("SELECT body, link, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC"),
+    duvidas_para_equipe: await all("SELECT question AS pergunta, status AS situacao, answer AS resposta, created_at, answered_at FROM help_questions WHERE user_id = ? ORDER BY created_at"),
     pedidos_sobre_dados: await all("SELECT kind, message, status, response, created_at, answered_at FROM data_requests WHERE user_id = ? ORDER BY created_at DESC"),
     registro_de_acoes: await all("SELECT action, entity_type, created_at FROM audit_log WHERE actor_id = ? ORDER BY created_at DESC"),
   };
