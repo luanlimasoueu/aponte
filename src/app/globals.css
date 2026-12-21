@@ -35,3 +35,23 @@ summary::-webkit-details-marker {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mobile: fonte de 16px evita o zoom automatico do Safari iOS ao focar um campo. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  /* Alvos de toque confortaveis (minimo recomendado de 44px). */
+  .touch-target {
+    min-height: 44px;
+  }
+}
+
+/* Respeita o entalhe e a barra de gestos quando instalado como app (viewport-fit=cover). */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}

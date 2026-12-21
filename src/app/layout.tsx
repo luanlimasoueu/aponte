@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
@@ -9,6 +9,7 @@ import { isPreview } from "@/lib/environment";
 import { unreadMessageCount } from "@/lib/messages";
 import { Suspense } from "react";
 import { MobileMenuCloser } from "@/components/mobile-menu-closer";
+import { PwaRegister } from "@/components/pwa-register";
 import { FormKeeper } from "@/components/form-keeper";
 import { HelpWidget } from "@/components/help-widget";
 import { InstagramIcon, LinkedinIcon, MailIcon } from "@/components/contact-icons";
@@ -21,7 +22,22 @@ export const metadata: Metadata = {
   title: "Ponte — mentoria entre geracoes de profissionais",
   description:
     "Comunidade que conecta profissionais experientes a pessoas em inicio de carreira ou transicao, em qualquer idade.",
+  applicationName: "Ponte",
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Ponte",
+    statusBarStyle: "black-translucent",
+  },
   ...(isPreview() && { robots: { index: false, follow: false } }),
+};
+
+export const viewport: Viewport = {
+  themeColor: "#071018",
+  colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 const NAV = [
@@ -239,6 +255,7 @@ export default async function RootLayout({
           <MobileMenuCloser targetId="menu-mobile" />
           <MobileMenuCloser targetId="menu-usuario" />
           <FormKeeper />
+          <PwaRegister />
         </Suspense>
         <main id="conteudo" className="mx-auto max-w-6xl px-5">{children}</main>
         <footer className="mt-24 border-t border-line">
