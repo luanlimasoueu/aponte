@@ -1,0 +1,82 @@
+# Ambiente de teste e versão mobile (PWA)
+
+Documentação do ambiente **deste fork** (`luanlimasoueu/aponte`), separado do
+deploy oficial da Ponte. Para o deploy oficial, ver `AGENTS.md` e `README.md`.
+
+## Dois ambientes, dois repositórios
+
+| | Produção oficial (Monica) | Ambiente de teste (este repo) |
+|---|---|---|
+| Repositório | `monica1602/aponte` | `luanlimasoueu/aponte` |
+| Branch que publica | `main` | `main` (ou qualquer branch → prévia) |
+| Site | https://aponte-eight.vercel.app | projeto Vercel próprio (a criar) |
+| Banco | Neon de produção (dados reais) | Neon próprio ou modo demonstração |
+| E-mail/WhatsApp/IA | configurados | **deixar sem** — nada dispara de verdade |
+
+Remote `monica` aponta para o fork oficial. Para trazer novidades dela:
+
+```bash
+git fetch monica
+git checkout main
+git merge monica/main
+git push origin main
+```
+
+## Versão mobile (PWA)
+
+O site é instalável como app sem passar por loja. Arquivos:
+
+- `src/app/manifest.ts` → serve `/manifest.webmanifest` (nome, ícones, cores, `display: standalone`, `start_url: /dashboard`)
+- `public/icons/` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`
+- `public/apple-touch-icon.png` → ícone do iOS
+- `public/sw.js` → service worker; cacheia **só arquivos estáticos**; rotas privadas (`/api`, `/dashboard`, `/mensagens`, `/perfil`, `/meus-*`) nunca entram no cache
+- `src/components/pwa-register.tsx` → registra o SW no cliente
+- `src/app/layout.tsx` → `themeColor`, `viewportFit: cover`, `appleWebApp`, `icons.apple`
+- `src/app/globals.css` → `env(safe-area-inset-*)` no `body`, campos a 16px em telas <768px (evita zoom do Safari), classe `.touch-target` (44px)
+
+### Instalar no celular
+
+- **Android/Chrome:** abrir o site → menu → "Instalar app" ou "Adicionar à tela inicial"
+- **iPhone/Safari:** abrir o site → Compartilhar → "Adicionar à Tela de Início"
+
+## Subir o ambiente de teste (Vercel)
+
+1. vercel.com → login com GitHub → **Add New Project** → importar `luanlimasoueu/aponte` → Deploy.
+2. Cada push de branch gera uma **prévia** com HTTPS (ideal pra testar o PWA no celular). Push na `main` publica a "produção" de teste.
+3. Sem `DATABASE_URL` o site sobe em **modo demonstração** (SQLite temporário, dados não persistem). Para dados persistentes, criar um PostgreSQL grátis no Neon e configurar:
+
+| Variável | Valor no teste |
+|---|---|
+| `DATABASE_URL` | `postgres://...?sslmode=require` (Neon próprio, ex.: `ponte_staging`) |
+| `STORAGE_DATABASE_URL` | banco das prévias (ex.: `ponte_preview`), separado do real |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seu acesso de administrador |
+| `SEED_DEMO` | `1` só se quiser contas de demo na "produção" de teste |
+| `BASE_URL` | URL do projeto (em produção o site fixa os links nela) |
+| `CRON_SECRET` | opcional, para o cron de lembretes |
+| **Não configurar** | `BREVO_API_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_*`, WhatsApp/CallMeBot — assim nenhum e-mail, WhatsApp ou IA real dispara durante os testes |
+
+## O que está mantido e o que foi adiado
+
+Mantido (mínimo de segurança): HTTPS, login, senha com hash, cookie `httpOnly`,
+CSRF, autorização, rate limit, banco separado, backup.
+
+Adiado até o MVP estar validado:
+
+- polling/tempo real das mensagens (`?desde=id` a cada ~5s é a opção mais simples)
+- Web Push (service worker + tabela de assinaturas + job de envio)
+- Capacitor/Android: exige API versionada `/api/v1` + Bearer token + refresh token
+  (não desligar o CSRF nem usar cookie `SameSite=Lax` fora do site)
+- object storage para anexos (hoje ficam na tabela `attachments`, ok no piloto)
+- headers `Strict-Transport-Security` e `Content-Security-Policy`
+- aplicar `.touch-target` nos alvos de toque menores que 44px
+
+## Comandos de verificação
+
+```bash
+npm install        # Node 24+
+npm run typecheck  # tipos
+npm run lint       # lint
+npm test           # 174 testes unitários (SQLite)
+npm run test:e2e   # 31 testes E2E Playwright (precisa: npx playwright install chromium)
+npm run build && npm start   # modo produção em localhost:3000
+```
