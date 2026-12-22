@@ -53,7 +53,12 @@ O site é instalável como app sem passar por loja. Arquivos:
 | `SEED_DEMO` | `1` só se quiser contas de demo na "produção" de teste |
 | `BASE_URL` | URL do projeto (em produção o site fixa os links nela) |
 | `CRON_SECRET` | opcional, para o cron de lembretes |
-| **Não configurar** | `BREVO_API_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_*`, WhatsApp/CallMeBot — assim nenhum e-mail, WhatsApp ou IA real dispara durante os testes |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | opcional — e-mail de verdade no plano grátis (300/dia); o remetente precisa ser um e-mail **seu verificado** no Brevo |
+| `RESEND_API_KEY` | alternativa ao Brevo (3.000/mês); se ambos existirem, o Brevo vence |
+| `GEMINI_API_KEY` | opcional — chat "Tire sua dúvida"; sem ela as perguntas caem na fila da equipe no Admin |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | opcional — login com Google |
+
+Stack toda no plano gratuito: Vercel Hobby + Neon Free (2 bancos: `ponte_test`/`ponte_preview`) + Brevo Free + Gemini Free + GitHub Actions (backup). Total: R$ 0/mês.
 
 ## O que está mantido e o que foi adiado
 

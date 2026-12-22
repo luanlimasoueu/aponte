@@ -1,5 +1,8 @@
 /** Envio de e-mails: pelo Brevo quando BREVO_API_KEY existe; senao pelo Resend (RESEND_API_KEY). */
-export const BREVO_SENDER = { name: "Ponte", email: "monica.prupst@yahoo.com.br" };
+export const BREVO_SENDER = {
+  name: "Ponte",
+  email: process.env.BREVO_SENDER_EMAIL || "monica.prupst@yahoo.com.br",
+};
 
 export type MailProvider = "Brevo" | "Resend";
 export type Mail = { to: string; subject: string; html: string; text?: string; replyTo?: string };
