@@ -120,5 +120,5 @@ Hobby. Remetente do Brevo virou `BREVO_SENDER_EMAIL` (fallback mantém o atual).
 6. Aplicar `.touch-target` nos alvos <44px
 7. Headers `Strict-Transport-Security` e `Content-Security-Policy`
 8. Migrar anexos para object storage quando o volume crescer
-9. Capacitor + API `/api/v1` + Bearer/refresh token (nunca desligar CSRF)
-10. APK/AAB → beta fechado → lojas
+9. Play Store via PWABuilder/TWA (sem código nativo; roteiro em `docs/play-store.md`)
+10. Capacitor + API `/api/v1` + Bearer/refresh token (nunca desligar CSRF) — só se o PWA não atender
