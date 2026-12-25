@@ -8,7 +8,7 @@ import { MENTOR_EXPERIENCE_FILTER, explain, matchMentor, rank, type MatchResult,
 import { arr, toQuery, val, type SearchParams } from "@/lib/params";
 import { FilterPanel } from "@/components/filter-panel";
 import {
-  Avatar, Badge, Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls,
+  Avatar, Badge, Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, inputCls,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -121,19 +121,19 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
           <SelectField label="Experiencia minima do mentor" name="experience" options={MENTOR_EXPERIENCE_FILTER} value={query.experience} placeholder="Qualquer" />
           <SelectField label="Modalidade" name="modality" options={MODALITIES} value={query.modality} placeholder="Qualquer" />
           <div className="flex gap-2">
-            <button className={`${btnCls} flex-1`}>Buscar mentores</button>
-            <Link href="/mentores?f=1" className={btnSecondaryCls}>Limpar</Link>
+            <button className="btn-primary flex-1">Buscar mentores</button>
+            <Link href="/mentores?f=1" className="btn-secondary">Limpar</Link>
           </div>
         </form></FilterPanel>
 
         <section aria-live="polite" aria-label="Resultados">
           <p className="mb-4 text-sm text-muted">
             {results.length} {results.length === 1 ? "mentor encontrado" : "mentores encontrados"}
-            {hasCriteria ? ", ordenados por compatibilidade." : ". Selecione criterios para calcular a compatibilidade."}
+            {hasCriteria ? ", ordenados por compatibilidade." : ". Selecione critérios para calcular a compatibilidade."}
           </p>
           {results.length === 0 ? (
             <Empty>
-              Nenhum mentor atende aos criterios obrigatorios. Tente desmarcar &quot;obrigatorio&quot; ou escolher menos ferramentas.
+              Nenhum mentor atende aos critérios obrigatórios. Tente desmarcar &quot;obrigatório&quot; ou escolher menos ferramentas.
             </Empty>
           ) : (
             <ul className="space-y-4">
@@ -161,55 +161,55 @@ function MentorCard({
 }) {
   return (
     <Card>
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 gap-3"><Avatar name={m.name} /><div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/pessoas/${m.id}`} className="text-lg font-semibold text-accent hover:underline">{m.name}</Link>
-            <Badge kind={m.role} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          <Avatar name={m.name} />
+          <div className="min-w-0">
+            <Link href={`/pessoas/${m.id}`} className="font-semibold text-fg hover:text-accent">{m.name}</Link>
+            <p className="mt-0.5 text-sm text-muted">{m.headline}</p>
+            {(details.length > 0 || location) && (
+              <p className="mt-1 text-xs text-muted/70">{[...details, location].filter(Boolean).join(" · ")}</p>
+            )}
           </div>
-          <p className="text-sm text-muted">{m.headline}</p>
-          {(details.length > 0 || location) && (
-            <p className="mt-1 text-xs text-muted">{[...details, location].filter(Boolean).join(" · ")}</p>
-          )}
-        </div></div>
+        </div>
         {hasCriteria && <MatchMeter percent={match.percent} />}
       </div>
       <div className="mt-3"><SkillChips skills={m.skills} /></div>
       {hasCriteria && (
-        <div className="mt-4 space-y-2 text-sm">
-          <p className="text-fg/90">{explain(m.name.split(" ")[0], match)}</p>
-          {match.gaps.length > 0 && (
-            <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-300/90">
-              {match.gaps.map((g) => <li key={g}>{g}</li>)}
-            </ul>
-          )}
-          <details className="text-xs text-muted">
-            <summary className="cursor-pointer">Ver calculo</summary>
+        <details className="mt-3 text-xs text-muted">
+          <summary className="cursor-pointer font-medium">Ver cálculo</summary>
+          <div className="mt-2 space-y-2 text-sm">
+            <p className="text-fg/90">{explain(m.name.split(" ")[0], match)}</p>
+            {match.gaps.length > 0 && (
+              <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-300/90">
+                {match.gaps.map((g) => <li key={g}>{g}</li>)}
+              </ul>
+            )}
             <table className="mt-2 w-full max-w-md">
-              <thead><tr className="text-left"><th className="font-medium">Criterio</th><th className="font-medium">Peso</th><th className="font-medium">Atendido</th></tr></thead>
+              <thead><tr className="text-left"><th className="font-medium">Critério</th><th className="font-medium">Peso</th><th className="font-medium">Atendido</th></tr></thead>
               <tbody>
                 {match.criteria.map((c) => (
                   <tr key={c.key}>
                     <td>{c.label}</td>
                     <td>{c.weight}%</td>
-                    <td>{c.score === null ? "nao selecionado" : `${Math.round(c.score * 100)}%`}</td>
+                    <td>{c.score === null ? "não selecionado" : `${Math.round(c.score * 100)}%`}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </details>
-        </div>
+          </div>
+        </details>
       )}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <span className="text-xs text-muted">{m.mentees} {m.mentees === 1 ? "pessoa na rede" : "pessoas na rede"}</span>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+        <span className="text-xs text-muted">{m.mentees} {m.mentees === 1 ? "na rede" : "na rede"}</span>
         {viewerRole === "mentee" &&
           (status === "active" ? (
             <Badge kind="active" label="Na sua rede" />
           ) : status === "pending" ? (
-            <Badge kind="pending" label="Solicitacao enviada" />
+            <Badge kind="pending" label="Solicitação enviada" />
           ) : (
             <details className="w-full sm:w-auto">
-              <summary className={`${btnCls} list-none`}>Solicitar mentoria</summary>
+              <summary className="btn-primary w-full list-none text-center sm:w-auto">Pedir mentoria</summary>
               <form action={requestMentorship} className="mt-3 space-y-2 sm:w-96">
                 <input type="hidden" name="mentor_id" value={m.id} />
                 <input type="hidden" name="return" value={ret} />
@@ -221,10 +221,10 @@ function MentorCard({
                   </select>
                 </label>
                 <label className="block space-y-1 text-xs">
-                  <span>Mensagem para o mentor (opcional)</span>
-                  <textarea name="message" rows={3} maxLength={1000} className={inputCls} />
+                  <span>Mensagem (opcional)</span>
+                  <textarea name="message" rows={2} maxLength={500} className={inputCls} />
                 </label>
-                <SubmitButton className={`${btnCls} w-full`}>Enviar solicitacao</SubmitButton>
+                <SubmitButton className="btn-primary w-full">Enviar solicitação</SubmitButton>
               </form>
             </details>
           ))}

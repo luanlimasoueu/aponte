@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #071018;
-  --color-surface: #0c1720;
-  --color-raised: #101d27;
-  --color-fg: #f3f5f5;
-  --color-muted: #9ba6a7;
-  --color-line: rgba(174, 185, 187, 0.18);
-  --color-accent: #9db4ff;
+  --color-ink: #08101a;
+  --color-surface: #0f1923;
+  --color-raised: #151f2b;
+  --color-fg: #f5f5f2;
+  --color-muted: #aab2c3;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-accent: #9db5ff;
   --color-accent-strong: #c3d0ff;
+  --color-pink: #f9a8d4;
+  --color-violet: #c4b5fd;
+  --color-btn-text: #10142a;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
@@ -17,7 +20,59 @@
 }
 
 ::selection {
-  background: rgba(157, 180, 255, 0.28);
+  background: rgba(157, 181, 255, 0.28);
+}
+
+/* Botao primario: fundo claro, texto escuro — acao principal de cada tela. */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  background: var(--color-fg);
+  color: var(--color-btn-text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  transition: opacity 0.15s;
+  cursor: pointer;
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Botao secundario: outline, mais leve. */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--color-fg);
+  border: 1px solid var(--color-line);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  transition: background 0.15s, border-color 0.15s;
+  cursor: pointer;
+}
+.btn-secondary:hover {
+  background: var(--color-raised);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Header fixo com safe-area-top pra PWA instalado. */
+@media (max-width: 767px) {
+  .app-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Impede bounce visual no overscroll (mais parecido com app nativo). */
+body {
+  overscroll-behavior-y: contain;
 }
 
 summary::-webkit-details-marker {

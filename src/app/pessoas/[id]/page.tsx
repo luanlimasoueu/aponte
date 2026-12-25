@@ -12,7 +12,7 @@ import { ReportForm } from "@/components/report-form";
 import { AttachmentList } from "@/components/attachments";
 import { canSeeResume, listAttachments } from "@/lib/attachments";
 import { MESSAGE_MAX, canMessageDirect, conversationBetween } from "@/lib/messages";
-import { Avatar, Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -114,41 +114,40 @@ export default async function PessoaPage({
     <div className="space-y-6 py-8">
       <Flash params={sp} />
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 gap-3"><Avatar name={profile.name} /><div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-bold">{profile.name}</h1>
-              <Badge kind={profile.role} />
-            </div>
+        <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+          <div className="flex flex-col items-center gap-3 lg:items-start">
+            <Avatar name={profile.name} />
+            <Badge kind={profile.role} />
+            {viewer?.role === "mentee" &&
+              isMentorSide &&
+              (myLink?.status === "active" ? (
+                <Badge kind="active" label="Na sua rede" />
+              ) : myLink?.status === "pending" ? (
+                <Badge kind="pending" label="Solicitação enviada" />
+              ) : (
+                <form action={requestMentorship}>
+                  <input type="hidden" name="mentor_id" value={profile.id} />
+                  <input type="hidden" name="return" value={ret} />
+                  <SubmitButton className="btn-primary w-full">Pedir mentoria</SubmitButton>
+                </form>
+              ))}
+            {companyCanInvite &&
+              (companyLink?.status === "active" ? (
+                <Badge kind="active" label="Na rede da empresa" />
+              ) : companyLink?.status === "pending" ? (
+                <Badge kind="pending" label="Convite enviado" />
+              ) : (
+                <form action={inviteToCompany} className="w-full max-w-xs space-y-2">
+                  <input type="hidden" name="member_id" value={profile.id} />
+                  <input type="hidden" name="return" value={ret} />
+                  <textarea name="message" rows={2} maxLength={1000} placeholder="Mensagem para a pessoa (opcional)" aria-label="Mensagem do convite" className={inputCls} />
+                  <SubmitButton className="btn-primary w-full">Convidar para a rede</SubmitButton>
+                </form>
+              ))}
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">{profile.name}</h1>
             <p className="mt-1 text-muted">{profile.headline}</p>
-          </div></div>
-          {viewer?.role === "mentee" &&
-            isMentorSide &&
-            (myLink?.status === "active" ? (
-              <Badge kind="active" label="Na sua rede" />
-            ) : myLink?.status === "pending" ? (
-              <Badge kind="pending" label="Solicitacao enviada" />
-            ) : (
-              <form action={requestMentorship}>
-                <input type="hidden" name="mentor_id" value={profile.id} />
-                <input type="hidden" name="return" value={ret} />
-                <SubmitButton className={btnCls}>Solicitar mentoria</SubmitButton>
-              </form>
-            ))}
-          {companyCanInvite &&
-            (companyLink?.status === "active" ? (
-              <Badge kind="active" label="Na rede da empresa" />
-            ) : companyLink?.status === "pending" ? (
-              <Badge kind="pending" label="Convite enviado" />
-            ) : (
-              <form action={inviteToCompany} className="w-full max-w-xs space-y-2">
-                <input type="hidden" name="member_id" value={profile.id} />
-                <input type="hidden" name="return" value={ret} />
-                <textarea name="message" rows={2} maxLength={1000} placeholder="Mensagem para a pessoa (opcional)" aria-label="Mensagem do convite" className={inputCls} />
-                <SubmitButton className={`${btnCls} w-full`}>Convidar para a rede da empresa</SubmitButton>
-              </form>
-            ))}
-        </div>
         {profile.bio && <p className="mt-4 text-sm text-fg/85">{profile.bio}</p>}
         <div className="mt-4">
           <SkillChips skills={profile.skills} />
@@ -157,7 +156,7 @@ export default async function PessoaPage({
           <p className="mt-4 text-sm text-muted">
             {showEmail
               ? <>Contato: <span className="font-mono">{profile.email}</span></>
-              : "O contato aparece quando voces tiverem uma mentoria, um vinculo ou um projeto ativo."}
+              : "O contato aparece quando vocês tiverem uma mentoria, um vínculo ou um projeto ativo."}
           </p>
         )}
         {otherViewer && (
@@ -170,29 +169,31 @@ export default async function PessoaPage({
             <ReportForm type="user" id={profile.id} ret={ret} />
           </div>
         )}
-        {iBlocked && <p className="mt-2 text-xs text-muted">Voce bloqueou esta pessoa. Ela nao pode enviar mensagens, pedidos de contato nem convites para voce.</p>}
-        {canContact && !blocked && (
-          <div className="mt-3">
-            {contactDeclined ? (
-              <Badge kind="pending" label="Pedido de contato nao aceito" />
-            ) : conversation ? (
-              <Link href={`/mensagens?c=${conversation.id}`} className={btnSecondaryCls}>Abrir conversa</Link>
-            ) : (
-              <details>
-                <summary className={`${btnSecondaryCls} cursor-pointer list-none`}>{direct ? "Enviar mensagem" : "Pedir contato"}</summary>
-                <form action={sendMessage} className="mt-3 max-w-lg space-y-2">
-                  <input type="hidden" name="to" value={profile.id} />
-                  <textarea name="body" required rows={3} maxLength={MESSAGE_MAX} aria-label="Mensagem" className={inputCls}
-                    placeholder={direct ? "Escreva sua mensagem" : "Conte quem voce e e por que quer conversar"} />
-                  <p className="text-xs text-muted">
-                    {direct ? "A mensagem fica em Mensagens. O seu e-mail nao aparece." : "A pessoa recebe o pedido com esta mensagem e decide se aceita conversar. O seu e-mail nao aparece."}
-                  </p>
-                  <SubmitButton className={btnCls}>{direct ? "Enviar mensagem" : "Enviar pedido de contato"}</SubmitButton>
-                </form>
-              </details>
+        {iBlocked && <p className="mt-2 text-xs text-muted">Você bloqueou esta pessoa. Ela não pode enviar mensagens, pedidos de contato nem convites para você.</p>}
+            {canContact && !blocked && (
+              <div className="mt-3">
+                {contactDeclined ? (
+                  <Badge kind="pending" label="Pedido de contato não aceito" />
+                ) : conversation ? (
+                  <Link href={`/mensagens?c=${conversation.id}`} className="btn-secondary">Abrir conversa</Link>
+                ) : (
+                  <details>
+                    <summary className="btn-secondary cursor-pointer list-none">{direct ? "Enviar mensagem" : "Pedir contato"}</summary>
+                    <form action={sendMessage} className="mt-3 max-w-lg space-y-2">
+                      <input type="hidden" name="to" value={profile.id} />
+                      <textarea name="body" required rows={3} maxLength={MESSAGE_MAX} aria-label="Mensagem" className={inputCls}
+                        placeholder={direct ? "Escreva sua mensagem" : "Conte quem você é e por que quer conversar"} />
+                      <p className="text-xs text-muted">
+                        {direct ? "A mensagem fica em Mensagens." : "A pessoa decide se aceita conversar."}
+                      </p>
+                      <SubmitButton className="btn-primary">{direct ? "Enviar mensagem" : "Enviar pedido de contato"}</SubmitButton>
+                    </form>
+                  </details>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
       </Card>
 
       {impact && (
@@ -207,7 +208,7 @@ export default async function PessoaPage({
           <h2 className="font-semibold">Curriculo e arquivos</h2>
           {resume.length > 0 && (showResume
             ? <AttachmentList items={resume} reportFor={viewer?.id} ret={ret} />
-            : <p className="mt-2 text-sm text-muted">O curriculo aparece quando voces tiverem uma mentoria, um vinculo ou um projeto ativo.</p>)}
+            : <p className="mt-2 text-sm text-muted">O currículo aparece quando vocês tiverem uma mentoria, um vínculo ou um projeto ativo.</p>)}
           {files.length > 0 && <AttachmentList items={files} reportFor={viewer?.id} ret={ret} />}
         </Card>
       )}

@@ -10,7 +10,7 @@ export const HELP_GUIDE = `# Como usar a Ponte
 - **Perfil público:** nome, resumo profissional, bio, habilidades, rede e contribuições podem aparecer nas buscas. O e-mail, a disponibilidade, a presença em eventos e as anotações de mentoria nunca são públicos.
 
 ## Mentorias
-- **Pedir mentoria (mentorado):** abra "Mentores", escolha a pessoa e clique em "Solicitar mentoria", explicando o objetivo. O mentor recebe um aviso e aceita ou recusa no Painel.
+- **Pedir mentoria (mentorado):** abra "Mentores", escolha a pessoa e clique em "Pedir mentoria", explicando o objetivo. O mentor recebe um aviso e aceita ou recusa no Painel.
 - **Convidar mentorados (mentor):** em "Talentos", busque mentorados compatíveis e envie um convite.
 - **Durante a mentoria:** é possível agendar encontros, registrar combinados, definir metas e etapas e receber feedback. Qualquer uma das pessoas pode encerrar a mentoria.
 - Mentores participam de forma voluntária, sem garantia de resultado.

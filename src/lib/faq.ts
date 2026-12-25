@@ -20,7 +20,7 @@ export const FAQ: FaqCategory[] = [
     label: "Para mentorados",
     items: [
       { q: "Como encontro um mentor?", a: "Abra \"Mentores\" e use os filtros de ferramentas, tipo de projeto, tipo de ajuda, disponibilidade, experiência e modalidade. A Ponte mostra a compatibilidade com cada mentor." },
-      { q: "Como peço uma mentoria?", a: "Abra o perfil do mentor, clique em \"Solicitar mentoria\" e explique o seu objetivo. O mentor recebe um aviso e aceita ou recusa no Painel." },
+      { q: "Como peço uma mentoria?", a: "Abra o perfil do mentor, clique em \"Pedir mentoria\" e explique o seu objetivo. O mentor recebe um aviso e aceita ou recusa no Painel." },
       { q: "Posso ter mais de um mentor?", a: "Sim. Você pode montar sua rede com vários mentores." },
       { q: "Como fico sabendo de oportunidades?", a: "Quando um mentor ou uma empresa publica uma oportunidade com skills que você domina, você recebe um aviso no sino e, se quiser, por e-mail." },
     ],

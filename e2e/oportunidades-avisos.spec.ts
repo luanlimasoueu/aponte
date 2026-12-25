@@ -11,7 +11,7 @@ test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem q
   try {
     await ana.goto("/dashboard");
     await openFold(ana, "Publicar oportunidade");
-    const form = ana.locator("form").filter({ has: ana.getByPlaceholder("Skills desejadas (virgula)") });
+    const form = ana.locator("form").filter({ has: ana.getByPlaceholder("Skills desejadas (vírgula)") });
 
     await form.locator("input[name=title]").fill("x".repeat(151));
     await form.getByRole("button", { name: "Publicar" }).click();

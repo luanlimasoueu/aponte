@@ -37,7 +37,7 @@ test("eventos: criar, inscrever, aprovar, check-in, check-out e Cheguei bem em c
   await expectFitsMobile(maria);
   const request = maria.locator("form").filter({ has: maria.locator("input[name=lgpd]") });
   await request.locator("input[name=lgpd]").check();
-  await request.getByRole("button", { name: "Solicitar inscricao" }).click();
+  await request.getByRole("button", { name: "Quero participar" }).click();
   await maria.waitForLoadState("networkidle");
   await maria.goto("/dashboard");
   const mine = maria.locator("li").filter({ hasText: title });

@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { DIFFICULTIES, MODALITIES, PROJECT_KINDS, PROJECT_STATUS, TOOLS } from "@/lib/catalog";
 import { listOwnProjects, listParticipating, listPublicProjects, listSharedWithMentor } from "@/lib/projects";
 import { val, type SearchParams } from "@/lib/params";
-import { Badge, Card, Empty, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, SelectField, SkillChips, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Projetos — Ponte" };
@@ -34,12 +34,12 @@ export default async function ProjetosPage({ searchParams }: { searchParams: Pro
       </PageHeader>
       {user && (
         <div className="mb-8 grid gap-4 md:grid-cols-3">
-          <MiniList title="Meus projetos" empty="Voce ainda nao criou projetos." items={mine.map((p) => ({ id: p.id, title: p.title, tag: PROJECT_STATUS[p.status as keyof typeof PROJECT_STATUS] }))}>
-            <Link href="/projetos/novo" className={`${btnCls} mt-3 w-full`}>Criar projeto</Link>
+          <MiniList title="Meus projetos" empty="Você ainda não criou projetos." items={mine.map((p) => ({ id: p.id, title: p.title, tag: PROJECT_STATUS[p.status as keyof typeof PROJECT_STATUS] }))}>
+            <Link href="/projetos/novo" className="btn-primary mt-3 w-full">Criar projeto</Link>
           </MiniList>
           <MiniList title="Participando" empty="Nenhuma candidatura ainda." items={participating.map((p) => ({ id: p.id, title: p.title, tag: p.application_status === "accepted" ? "Participante" : "Aguardando" }))} />
           {user.role === "mentor" && (
-            <MiniList title="Ajudando" empty="Voce ainda nao ajuda em projetos de mentorados." items={shared.map((p) => ({ id: p.id, title: p.title, tag: p.owner_name }))} />
+            <MiniList title="Ajudando" empty="Você ainda não ajuda em projetos de mentorados." items={shared.map((p) => ({ id: p.id, title: p.title, tag: p.owner_name }))} />
           )}
         </div>
       )}
@@ -56,7 +56,7 @@ export default async function ProjetosPage({ searchParams }: { searchParams: Pro
         <SelectField label="Ferramenta" name="tool" options={TOOLS} value={filters.tool} placeholder="Todas" />
         <SelectField label="Nivel" name="difficulty" options={DIFFICULTIES} value={filters.difficulty} placeholder="Todos" />
         <SelectField label="Modalidade" name="modality" options={MODALITIES} value={filters.modality} placeholder="Todas" />
-        <div className="flex items-end gap-2"><button className={btnCls}>Filtrar</button><Link href="/projetos" className={btnSecondaryCls}>Limpar</Link></div>
+        <div className="flex items-end gap-2"><button className="btn-primary">Filtrar</button><Link href="/projetos" className="btn-secondary">Limpar</Link></div>
       </form></FilterPanel></div>
 
       {projects.length === 0 ? (

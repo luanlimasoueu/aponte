@@ -14,7 +14,8 @@ import { deleteEvent, requestEventAccess, updateEventConsents } from "@/lib/acti
 import { CancelRegistration, canCancelRegistration } from "@/components/cancel-registration";
 import { DeleteConfirm } from "@/components/delete-confirm";
 import { CancelEvent } from "@/components/cancel-event";
-import { Badge, Card, Flash, btnCls, btnSecondaryCls } from "@/components/ui";
+import { Badge, Card, Flash, Avatar } from "@/components/ui";
+import { ColorBlock } from "@/components/color-block";
 import { eventEnded } from "@/lib/event-time";
 import { EventInvites, InviteNotice } from "@/components/event-invites";
 import { myInvite } from "@/lib/event-invites";
@@ -22,8 +23,8 @@ import { myInvite } from "@/lib/event-invites";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Evento — Ponte" };
 
-const modalityLabel: Record<string, string> = { online: "Online", in_person: "Presencial", hybrid: "Hibrido" };
-const regLabel: Record<string, string> = { approved: "Inscricao confirmada", requested: "Aguardando aprovacao", waitlist: "Lista de espera", declined: "Inscricao recusada", cancelled: "Inscricao cancelada" };
+const modalityLabel: Record<string, string> = { online: "Online", in_person: "Presencial", hybrid: "Híbrido" };
+const regLabel: Record<string, string> = { approved: "Inscrição confirmada", requested: "Aguardando aprovação", waitlist: "Lista de espera", declined: "Inscrição recusada", cancelled: "Inscrição cancelada" };
 
 export default async function EventoPage({
   params, searchParams,
@@ -69,90 +70,166 @@ export default async function EventoPage({
   const summary = user?.id === e.owner_id ? await eventSummary(e.id) : null;
   const invite = user && !isOrganizer && !draft ? await myInvite(e.id, user.id) : null;
   const canInvite = isOrganizer && e.owner_role === "mentee" && !cancelledEvent && !rejected && !ended;
+
+  const startDate = new Date(e.starts_at);
+  const endDate = new Date(e.ends_at);
+  const dateStr = startDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const timeStr = `${startDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} — ${endDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const locStr = e.location
+    ? `${e.location}${e.city ? ` — ${e.city}${e.state ? `/${e.state}` : ""}` : ""}`
+    : "Online";
+
+  const showRegistration = !isOrganizer && !cancelledEvent && !draft && !ended;
+  const canRegister = showRegistration && user && (!registration || reg?.status === "cancelled");
+  const bottomPad = canRegister ? "pb-32" : "pb-10";
+
   return (
-    <div className="mx-auto max-w-3xl py-10">
+    <div className={`${bottomPad} lg:pb-10`}>
       <Link href="/eventos" className="text-sm text-muted hover:text-fg">← Eventos</Link>
       <Flash params={sp} />
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        <Badge kind={e.modality} label={modalityLabel[e.modality]} />
-        {e.category && <Badge kind="projeto" label={e.category} />}
+      <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_3fr]">
+        {/* Coluna esquerda: visual + organizador + consentimentos */}
+        <div className="space-y-4">
+          <ColorBlock id={e.id} className="h-[200px] lg:h-[280px]" />
+          <div className="flex items-center gap-3">
+            <Avatar name={e.organizer || e.owner_name} />
+            <div>
+              <p className="text-sm font-medium">{e.organizer || e.owner_name}</p>
+              <p className="text-xs text-muted">Organizador</p>
+            </div>
+          </div>
+          {e.website_url && (
+            <a href={externalHref(e.website_url)} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full">
+              Site oficial do evento
+            </a>
+          )}
+          {user && user.id !== e.owner_id && (
+            <div><ReportForm type="event" id={e.id} ret={ret} label="Denunciar evento" /></div>
+          )}
+        </div>
+
+        {/* Coluna direita: informacoes + acao */}
+        <div>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge kind={e.modality} label={modalityLabel[e.modality]} />
+            {e.category && <Badge kind="projeto" label={e.category} />}
+            {paid ? <Badge kind="projeto" label={formatPrice(e.price_cents)} /> : <Badge kind="projeto" label="Gratuito" />}
+          </div>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{e.title}</h1>
+          {cancelledEvent && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300">Este evento foi cancelado pela organização.</p>}
+          {draft && !rejected && <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-amber-200">Este evento aguarda a aprovação da administração. Só você vê esta página.</p>}
+          {rejected && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300 [overflow-wrap:anywhere]">A administração recusou este evento. Motivo: {e.approval_note}</p>}
+
+          <dl className="mt-6 space-y-4">
+            {paid && (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wider text-muted">Valor</dt>
+                <dd className="mt-1 text-sm text-muted">O pagamento é feito direto com o organizador. A Ponte não recebe nem devolve valores.</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted">Quando</dt>
+              <dd className="mt-1 text-sm capitalize">{dateStr}, {timeStr}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted">Onde</dt>
+              <dd className="mt-1 text-sm">
+                {locStr}
+                {e.modality !== "in_person" && (
+                  <span className="block text-xs text-muted mt-0.5">
+                    {showLink ? <a href={externalHref(e.online_url)} className="text-accent underline" target="_blank" rel="noreferrer">Link do encontro</a> : "O link online é liberado para inscrições confirmadas."}
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted">Vagas</dt>
+              <dd className="mt-1 text-sm">{e.capacity ? `${e.approved}/${e.capacity} confirmadas` : "Sem limite"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted">Inscrição</dt>
+              <dd className="mt-1 text-sm">{e.require_approval ? "Sujeita à aprovação do organizador" : "Confirmação automática"}</dd>
+            </div>
+          </dl>
+
+          {e.description && (
+            <div className="mt-6">
+              <h2 className="text-xs font-medium uppercase tracking-wider text-muted">Sobre</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg/85">{e.description}</p>
+            </div>
+          )}
+        </div>
       </div>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight">{e.title}</h1>
-      {cancelledEvent && <p className="mt-3 rounded-md border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300">Este evento foi cancelado pela organizacao.</p>}
-      {draft && !rejected && <p className="mt-3 rounded-md border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-amber-200">Este evento aguarda a aprovacao da administracao. So voce ve esta pagina. Os convites saem quando ele for aprovado.</p>}
-      {rejected && <p className="mt-3 rounded-md border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300 [overflow-wrap:anywhere]">A administracao recusou este evento. Motivo: {e.approval_note}</p>}
-      <p className="mt-2 text-sm text-muted">Organizado por {e.organizer || e.owner_name}</p>
-      {e.website_url && <a href={externalHref(e.website_url)} target="_blank" rel="noopener noreferrer" className={`${btnSecondaryCls} mt-3`}>Site oficial do evento</a>}
-      {user && user.id !== e.owner_id && <div className="mt-2"><ReportForm type="event" id={e.id} ret={`/eventos/${e.id}`} label="Denunciar evento" /></div>}
-      <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-        <Card><dt className="text-xs text-muted">Quando</dt><dd className="mt-1 text-sm">{new Date(e.starts_at).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })} ate {new Date(e.ends_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</dd></Card>
-        <Card><dt className="text-xs text-muted">Onde</dt><dd className="mt-1 text-sm">
-          {e.location ? `${e.location}${e.city ? ` — ${e.city}${e.state ? `/${e.state}` : ""}` : ""}` : "Online"}
-          {e.modality !== "in_person" && <span className="block text-xs text-muted">{showLink ? <a href={externalHref(e.online_url)} className="text-accent underline" target="_blank" rel="noreferrer">Link do encontro</a> : "O link online e liberado para inscricoes confirmadas."}</span>}
-        </dd></Card>
-        <Card><dt className="text-xs text-muted">Vagas</dt><dd className="mt-1 text-sm">{e.capacity ? `${e.approved}/${e.capacity} confirmadas` : "Sem limite"}</dd></Card>
-        <Card><dt className="text-xs text-muted">Valor</dt><dd className="mt-1 text-sm">{paid ? formatPrice(e.price_cents) : "Gratuito"}{paid && <span className="block text-xs text-muted">O pagamento e feito direto com o organizador. A Ponte nao recebe nem devolve valores.</span>}</dd></Card>
-        <Card><dt className="text-xs text-muted">Inscricao</dt><dd className="mt-1 text-sm">{e.require_approval ? "Sujeita a aprovacao do organizador" : "Confirmacao automatica"}</dd></Card>
-      </dl>
-      {showPayment && (
-        <Card className="mt-6">
-          <h2 className="font-semibold">Pagamento</h2>
-          <p className="mt-1 text-xs text-muted">{user?.id === e.owner_id ? "So quem pediu inscricao ve este quadro." : "Pague direto ao organizador. Sua inscricao e confirmada depois que ele conferir o pagamento."}</p>
-          {e.payment_info && <p className="mt-3 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{e.payment_info}</p>}
-          {e.payment_url && <a href={externalHref(e.payment_url)} target="_blank" rel="noopener noreferrer" className={`${btnCls} mt-3`}>Pagar no site do organizador</a>}
-        </Card>
-      )}
-      {e.description && <p className="mt-6 whitespace-pre-line leading-relaxed text-fg/85">{e.description}</p>}
-      {canInvite && <EventInvites eventId={e.id} ownerId={e.owner_id} q={sp.q ?? ""} />}
-      {user?.id === e.owner_id && !cancelledEvent && !rejected && !ended && <Link href={`/meus-eventos/${e.id}/editar`} className={`${btnSecondaryCls} mt-8`}>Editar evento</Link>}
+
+      {/* Acoes do organizador */}
+      {canInvite && <div className="mt-8"><EventInvites eventId={e.id} ownerId={e.owner_id} q={sp.q ?? ""} /></div>}
+      {user?.id === e.owner_id && !cancelledEvent && !rejected && !ended && <Link href={`/meus-eventos/${e.id}/editar`} className="btn-secondary mt-8">Editar evento</Link>}
       {user?.id === e.owner_id && !cancelledEvent && Number(e.history) > 0 && <CancelEvent eventId={e.id} returnTo={ret} className="mt-8" />}
       {user?.id === e.owner_id && !cancelledEvent && Number(e.history) === 0 && (
         <DeleteConfirm action={deleteEvent} fields={{ event_id: e.id, return: ret }} label="Excluir evento" className="mt-8">
-          O evento e as inscricoes serao apagados. As pessoas inscritas recebem um aviso de cancelamento.
+          O evento e as inscrições serão apagados. As pessoas inscritas recebem um aviso de cancelamento.
         </DeleteConfirm>
       )}
+
+      {/* Pagamento */}
+      {showPayment && (
+        <Card className="mt-8">
+          <h2 className="font-semibold">Pagamento</h2>
+          <p className="mt-1 text-xs text-muted">{user?.id === e.owner_id ? "Só quem pediu inscrição vê este quadro." : "Pague direto ao organizador."}</p>
+          {e.payment_info && <p className="mt-3 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{e.payment_info}</p>}
+          {e.payment_url && <a href={externalHref(e.payment_url)} target="_blank" rel="noopener noreferrer" className="btn-primary mt-3">Pagar no site do organizador</a>}
+        </Card>
+      )}
+
+      {/* Materiais */}
       {materials && (isOrganizer || materials.length > 0) && (
         <Card className="mt-8">
           <h2 className="font-semibold">Materiais do evento</h2>
-          <p className="mt-1 text-xs text-muted">{isOrganizer ? "Ate 10 arquivos. So as pessoas com inscricao confirmada veem." : "Materiais enviados pela organizacao para as pessoas inscritas."}</p>
+          <p className="mt-1 text-xs text-muted">{isOrganizer ? "Até 10 arquivos. Só inscritos confirmados veem." : "Materiais da organização."}</p>
           <AttachmentList items={materials} reportFor={user?.id} ret={ret} removableIds={isOrganizer ? materials.map((a) => a.id) : []} />
           {isOrganizer && materials.length < 10 && <UploadForm scope="event_material" targetId={e.id} label="Enviar material" />}
         </Card>
       )}
+
+      {/* Evidencias */}
       {evidence && (isOrganizer ? evidence.length > 0 : true) && (
         <Card className="mt-8">
-          <h2 className="font-semibold">{isOrganizer ? "Evidencias dos participantes" : "Minha evidencia"}</h2>
-          <p className="mt-1 text-xs text-muted">{isOrganizer ? "Fotos ou prints enviados por quem fez check-in. So voce e quem enviou veem." : "Quem fez check-in pode enviar 1 foto ou print. So voce e a organizacao veem."}</p>
-          <AttachmentList items={evidence} showOwner={isOrganizer} reportFor={user?.id} ret={ret} removableIds={evidence.filter((a) => a.owner_id === user?.id).map((a) => a.id)} empty="Nenhuma evidencia enviada." />
-          {!isOrganizer && evidence.length === 0 && <UploadForm scope="event_evidence" targetId={e.id} label="Enviar evidencia" />}
+          <h2 className="font-semibold">{isOrganizer ? "Evidências dos participantes" : "Minha evidência"}</h2>
+          <p className="mt-1 text-xs text-muted">{isOrganizer ? "Fotos de quem fez check-in." : "Quem fez check-in pode enviar 1 foto."}</p>
+          <AttachmentList items={evidence} showOwner={isOrganizer} reportFor={user?.id} ret={ret} removableIds={evidence.filter((a) => a.owner_id === user?.id).map((a) => a.id)} empty="Nenhuma evidência enviada." />
+          {!isOrganizer && evidence.length === 0 && <UploadForm scope="event_evidence" targetId={e.id} label="Enviar evidência" />}
         </Card>
       )}
+
+      {/* Avaliacoes */}
       {canReview && (
         <Card className="mt-8">
           <h2 className="font-semibold">Avaliar este evento</h2>
-          <p className="mt-1 text-sm text-muted">{reviewed ? "Voce ja avaliou este evento. Pode alterar a avaliacao ate 30 dias depois do fim." : "Voce participou deste evento. Conte como foi, ate 30 dias depois do fim."}</p>
-          <Link href={`/avaliar?evento=${e.id}`} className={`${btnSecondaryCls} mt-3`}>{reviewed ? "Alterar minha avaliacao" : "Avaliar o evento"}</Link>
+          <p className="mt-1 text-sm text-muted">{reviewed ? "Você já avaliou. Pode alterar até 30 dias após o fim." : "Conte como foi, até 30 dias após o fim."}</p>
+          <Link href={`/avaliar?evento=${e.id}`} className="btn-secondary mt-3">{reviewed ? "Alterar minha avaliação" : "Avaliar o evento"}</Link>
         </Card>
       )}
       {summary && (
         <Card className="mt-8">
-          <h2 className="font-semibold">Avaliacoes do evento</h2>
+          <h2 className="font-semibold">Avaliações do evento</h2>
           {summary.avg === null ? (
-            <p className="mt-1 text-sm text-muted">O resultado aparece quando houver pelo menos {REVIEW_MIN_SHOW} avaliacoes (agora: {summary.count}). Os nomes de quem avaliou nunca aparecem.</p>
+            <p className="mt-1 text-sm text-muted">Aparece com pelo menos {REVIEW_MIN_SHOW} avaliações (agora: {summary.count}).</p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-muted"><span className="text-lg font-semibold text-fg">{summary.avg.toLocaleString("pt-BR")} de 5</span> em {summary.count} avaliacoes. Os nomes de quem avaliou nao aparecem.</p>
-              {summary.comments.length > 0 && <ul className="mt-3 space-y-2 text-sm">{summary.comments.map((c, i) => <li key={i} className="whitespace-pre-wrap rounded-lg bg-raised px-3 py-2 [overflow-wrap:anywhere]">{c}</li>)}</ul>}
+              <p className="mt-1 text-sm text-muted"><span className="text-lg font-semibold text-fg">{summary.avg.toLocaleString("pt-BR")} de 5</span> em {summary.count} avaliações.</p>
+              {summary.comments.length > 0 && <ul className="mt-3 space-y-2 text-sm">{summary.comments.map((c, i) => <li key={i} className="whitespace-pre-wrap rounded-xl bg-raised px-3 py-2 [overflow-wrap:anywhere]">{c}</li>)}</ul>}
             </>
           )}
         </Card>
       )}
+
+      {/* Inscricao — sticky no mobile, inline no desktop */}
       <div className="mt-8">
         {invite?.status === "pending" && !registration && !cancelledEvent && !ended && <InviteNotice eventId={e.id} inviter={invite.inviter} />}
         {!user ? (
-          ended ? <p className="text-sm text-muted">Este evento ja terminou.</p> : <Link href={`/login?next=/eventos/${e.id}`} className={btnCls}>Entre para se inscrever</Link>
+          ended ? <p className="text-sm text-muted">Este evento já terminou.</p> : <Link href={`/login?next=/eventos/${e.id}`} className="btn-primary w-full">Entre para se inscrever</Link>
         ) : e.owner_id === user.id ? (
-          <p className="text-sm text-muted">Voce organiza este evento. Gerencie as inscricoes em Meus eventos.</p>
+          <p className="text-sm text-muted">Você organiza este evento. Gerencie as inscrições em Meus eventos.</p>
         ) : cancelledEvent ? (
           reg ? <Badge kind={reg.status} label={regLabel[reg.status] ?? reg.status} /> : null
         ) : registration ? (
@@ -160,25 +237,30 @@ export default async function EventoPage({
             <Badge kind={registration} label={regLabel[registration] ?? registration} />
             <form action={updateEventConsents} className="mt-4 space-y-2">
               <input type="hidden" name="event_id" value={e.id} />
-              <p className="text-sm font-medium">Suas permissoes neste evento</p>
-              <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" defaultChecked={Boolean(reg!.communication_consent)} className="mt-1" />Quero receber comunicacoes sobre eventos (opcional).</label>
+              <p className="text-sm font-medium">Suas permissões neste evento</p>
+              <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" defaultChecked={Boolean(reg!.communication_consent)} className="mt-1" />Quero receber comunicações sobre eventos (opcional).</label>
               <label className="flex items-start gap-2 text-sm text-muted"><input name="image" type="checkbox" defaultChecked={Boolean(reg!.image_consent)} className="mt-1" />Autorizo uso de imagem deste evento (opcional).</label>
-              <SubmitButton className={btnSecondaryCls}>Salvar permissoes</SubmitButton>
+              <SubmitButton className="btn-secondary">Salvar permissões</SubmitButton>
             </form>
             {canCancel && <CancelRegistration eventId={e.id} className="mt-6" />}
           </>
         ) : ended ? (
-          <p className="text-sm text-muted">Este evento ja terminou e nao recebe mais inscricoes.</p>
+          <p className="text-sm text-muted">Este evento já terminou e não recebe mais inscrições.</p>
         ) : (
-          <form action={requestEventAccess} className="space-y-2">
-            {reg?.status === "cancelled" && <p className="text-sm text-muted"><Badge kind="cancelled" label={regLabel.cancelled} /> Voce pode se inscrever de novo.</p>}
+          <form action={requestEventAccess} className="space-y-3">
+            {reg?.status === "cancelled" && <p className="text-sm text-muted"><Badge kind="cancelled" label={regLabel.cancelled} /> Você pode se inscrever de novo.</p>}
             <input type="hidden" name="event_id" value={e.id} />
             <input type="hidden" name="return" value={ret} />
-            <label className="flex items-start gap-2 text-sm text-muted"><input name="lgpd" type="checkbox" required className="mt-1" />Li o <Link href="/privacidade" className="text-accent underline">aviso de privacidade</Link> e autorizo o uso dos meus dados para gerir esta inscricao.</label>
-            <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" className="mt-1" />Quero receber comunicacoes sobre eventos (opcional).</label>
+            <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" className="mt-1" />Quero receber comunicações sobre eventos (opcional).</label>
             <label className="flex items-start gap-2 text-sm text-muted"><input name="image" type="checkbox" className="mt-1" />Autorizo uso de imagem deste evento (opcional).</label>
-            {paid && <label className="flex items-start gap-2 text-sm text-muted"><input name="paid_ack" type="checkbox" required className="mt-1" />Entendi que o pagamento e feito direto com o organizador, fora da Ponte, e que minha inscricao so e confirmada depois que ele conferir o pagamento.</label>}
-            <SubmitButton className={btnCls}>{full ? "Entrar na lista de espera" : "Solicitar inscricao"}</SubmitButton>
+            {/* Barra com consentimentos obrigatorios + botao: sticky no mobile, inline no desktop */}
+            <div className="fixed inset-x-0 z-30 border-t border-line bg-ink/95 px-5 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-0" style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}>
+              <div className="mx-auto max-w-lg space-y-2 md:max-w-none md:space-y-3">
+                <label className="flex items-start gap-2 text-xs text-muted md:text-sm"><input name="lgpd" type="checkbox" required className="mt-0.5 md:mt-1" />Li o <Link href="/privacidade" className="text-accent underline">aviso de privacidade</Link> e autorizo o uso dos meus dados.</label>
+                {paid && <label className="flex items-start gap-2 text-xs text-muted md:text-sm"><input name="paid_ack" type="checkbox" required className="mt-0.5 md:mt-1" />Entendi que o pagamento é feito direto com o organizador, fora da Ponte.</label>}
+                <SubmitButton className="btn-primary w-full md:w-auto">{full ? "Entrar na lista de espera" : "Quero participar"}</SubmitButton>
+              </div>
+            </div>
           </form>
         )}
       </div>

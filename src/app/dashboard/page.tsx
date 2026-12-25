@@ -3,8 +3,6 @@ import Link from "next/link";
 import { EventPricingFields } from "@/components/event-pricing-fields";
 import { TASK_STATUS, brDay, myOpenTasks } from "@/lib/project-tasks";
 import { personalImpact } from "@/lib/impact";
-import { ImpactGrid } from "@/components/impact";
-import { getProfile } from "@/lib/db";
 import { dashboardSuggestions, type Suggestions } from "@/lib/suggestions";
 import { explain } from "@/lib/matching";
 import { eventReviewOpen, mentorSummary } from "@/lib/reviews";
@@ -22,11 +20,11 @@ import { checkOutOpen, eventEnded } from "@/lib/event-time";
 import { canIssueCertificate } from "@/lib/retention";
 import { CertificateRevoke } from "@/components/certificate-revoke";
 import { revokedDate } from "@/lib/certificate-revoke";
+import { TrajectoryCard } from "@/components/trajectory-card";
 import {
   respondMentorship,
   removeMentorship,
   completeMentorship,
-  setImpactVisibility,
   addContribution,
   deleteContribution,
   addOpportunity,
@@ -54,8 +52,6 @@ import {
   SkillChips,
   TYPE_LABELS,
   inputCls,
-  btnCls,
-  btnSecondaryCls,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -110,16 +106,16 @@ function safeHomeTime(at: string): string {
   return Number.isNaN(d.getTime()) ? "" : `em ${d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}`;
 }
 
-const WEEKDAYS = ["Domingo", "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado"];
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 function EventCreator({ mentee = false }: { mentee?: boolean }) {
   return (
     <FoldCard title="Criar evento">
-      <p className="mt-1 text-xs text-muted">Online, presencial ou hibrido. Participantes devem aceitar o aviso de privacidade para se inscrever.</p>
+      <p className="mt-1 text-xs text-muted">Online, presencial ou híbrido. Participantes devem aceitar o aviso de privacidade para se inscrever.</p>
       {mentee && <p className="mt-1 text-xs text-muted">O evento passa pela aprovacao da administracao antes de aparecer em Eventos. Depois de enviar, voce pode convidar pessoas cadastradas.</p>}
       <form action={createEvent} className="mt-3 space-y-3">
         <input name="title" required placeholder="Nome do evento" className={inputCls} />
-        <textarea name="description" rows={2} placeholder="Descricao e orientacoes" className={inputCls} />
+        <textarea name="description" rows={2} placeholder="Descrição e orientações" className={inputCls} />
         <div className="grid gap-3 sm:grid-cols-2">
           <select name="modality" className={inputCls} defaultValue="online">
             <option value="online">Online</option>
@@ -132,7 +128,7 @@ function EventCreator({ mentee = false }: { mentee?: boolean }) {
         </div>
         <input name="online_url" type="text" inputMode="url" placeholder="Link do encontro online (ex.: meet.google.com/abc-defg-hij)" className={inputCls} />
         <input name="website_url" type="text" inputMode="url" maxLength={500} placeholder="Site oficial do evento (opcional, ex.: lu.ma/meu-evento)" aria-label="Site oficial do evento" className={inputCls} />
-        <input name="location" placeholder="Endereco / local presencial" className={inputCls} />
+        <input name="location" placeholder="Endereço / local presencial" className={inputCls} />
         <div className="grid gap-3 sm:grid-cols-3">
           <select name="category" aria-label="Categoria" className={inputCls} defaultValue="" required={mentee}>
             <option value="">Categoria</option>
@@ -146,14 +142,14 @@ function EventCreator({ mentee = false }: { mentee?: boolean }) {
         </select>
         <EventPricingFields />
         <label className="flex items-center gap-2 text-xs text-muted"><input name="require_approval" type="checkbox" /> Aprovar inscricoes manualmente</label>
-        <SubmitButton className={btnSecondaryCls}>{mentee ? "Enviar para aprovacao" : "Publicar evento"}</SubmitButton>
+        <SubmitButton className="btn-secondary">{mentee ? "Enviar para aprovação" : "Publicar evento"}</SubmitButton>
       </form>
     </FoldCard>
   );
 }
 
 function MenteeCreator() {
-  return <FoldCard title="Adicionar mentorado"><p className="mt-1 text-xs text-muted">O acesso sera criado com uma senha temporaria. Envie-a por um canal seguro; no primeiro login, a pessoa devera trocá-la.</p><form action={createMentee} className="mt-3 space-y-3"><input name="name" required minLength={2} placeholder="Nome completo" className={inputCls}/><input name="email" type="email" required placeholder="email@exemplo.com" className={inputCls}/><input name="temporary_password" type="password" minLength={8} required placeholder="Senha temporaria" title={PASSWORD_HINT} className={inputCls}/><SubmitButton className={btnSecondaryCls}>Criar e vincular mentorado</SubmitButton></form></FoldCard>;
+  return <FoldCard title="Adicionar mentorado"><p className="mt-1 text-xs text-muted">O acesso sera criado com uma senha temporaria. Envie-a por um canal seguro; no primeiro login, a pessoa devera trocá-la.</p><form action={createMentee} className="mt-3 space-y-3"><input name="name" required minLength={2} placeholder="Nome completo" className={inputCls}/><input name="email" type="email" required placeholder="email@exemplo.com" className={inputCls}/><input name="temporary_password" type="password" minLength={8} required placeholder="Senha temporária" title={PASSWORD_HINT} className={inputCls}/><SubmitButton className="btn-secondary">Criar e vincular mentorado</SubmitButton></form></FoldCard>;
 }
 
 function AvailabilityEditor({ rows }: { rows: AvailabilityRow[] }) {
@@ -164,7 +160,7 @@ function AvailabilityEditor({ rows }: { rows: AvailabilityRow[] }) {
         <select name="weekday" className={inputCls}>{WEEKDAYS.map((day, i) => <option key={day} value={i}>{day}</option>)}</select>
         <input name="start_time" type="time" required className={inputCls} />
         <input name="end_time" type="time" required className={inputCls} />
-        <SubmitButton className={btnSecondaryCls}>Adicionar</SubmitButton>
+        <SubmitButton className="btn-secondary">Adicionar</SubmitButton>
       </form>
       {rows.length > 0 && <ul className="mt-3 space-y-2">{rows.map((a) => (
         <li key={a.id} className="flex items-center justify-between rounded-lg bg-raised px-3 py-2 text-sm"><span>{WEEKDAYS[a.weekday]} · {a.start_time}–{a.end_time}</span><form action={removeAvailability}><input type="hidden" name="id" value={a.id} /><SubmitButton className="text-xs text-muted hover:text-red-300">remover</SubmitButton></form></li>
@@ -190,12 +186,12 @@ function byDate(a: { starts_at: string; ends_at: string }, b: { starts_at: strin
 function MyEvents({ events, registrations, owner, title, empty }: { events: EventRow[]; registrations: RegistrationRow[]; owner: boolean; title?: string; empty?: string }) {
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{title ?? (owner ? "Meus eventos" : "Minhas inscricoes")}</h2><Link href="/eventos" className="text-xs text-accent hover:underline">Ver agenda →</Link></div>
-      {(owner ? events : registrations).length === 0 ? <div className="mt-2"><Empty>{empty ?? (owner ? "Voce ainda nao publicou eventos." : "Voce ainda nao se inscreveu em eventos.")}</Empty></div> : (
+      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{title ?? (owner ? "Meus eventos" : "Minhas inscrições")}</h2><Link href="/eventos" className="text-xs text-accent hover:underline">Ver agenda →</Link></div>
+      {(owner ? events : registrations).length === 0 ? <div className="mt-2"><Empty>{empty ?? (owner ? "Você ainda não publicou eventos." : "Você ainda não se inscreveu em eventos.")}</Empty></div> : (
         <ul className="mt-3 space-y-3">{owner ? [...events].sort(byDate).map((event) => {
           const participants = registrations.filter((r) => r.event_id === event.id);
           return <li key={event.id} className="rounded-xl border border-line p-3">
-            <p className="font-medium"><Badge kind={event.modality} label={event.modality === "in_person" ? "Presencial" : event.modality === "hybrid" ? "Hibrido" : "Online"} /> <Link href={`/eventos/${event.id}`} className="hover:text-accent">{event.title}</Link>{event.status === "cancelled" && <> <Badge kind="cancelled" label="Cancelado" /></>}{event.approval_status === "pending" && <> <Badge kind="pending" label="Aguardando aprovacao" /></>}{event.approval_status === "rejected" && <> <Badge kind="cancelled" label="Recusado" /></>}</p>
+            <p className="font-medium"><Badge kind={event.modality} label={event.modality === "in_person" ? "Presencial" : event.modality === "hybrid" ? "Híbrido" : "Online"} /> <Link href={`/eventos/${event.id}`} className="hover:text-accent">{event.title}</Link>{event.status === "cancelled" && <> <Badge kind="cancelled" label="Cancelado" /></>}{event.approval_status === "pending" && <> <Badge kind="pending" label="Aguardando aprovação" /></>}{event.approval_status === "rejected" && <> <Badge kind="cancelled" label="Recusado" /></>}</p>
             <p className="mt-1 text-xs text-muted">{new Date(event.starts_at).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" })} · {event.approved} confirmado(s){event.capacity ? ` / ${event.capacity}` : ""} · {event.requested} aguardando</p>
             <p className="mt-1 text-xs text-cyan-300">{event.checkins} de {event.approved} confirmado(s) fizeram check-in</p>
             {participants.length > 0 && <ul className="mt-3 space-y-2 border-t border-line pt-2">{participants.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{r.participant_name} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} />{r.safe_home_at && <span className="ml-1 text-emerald-300">· ✓ chegou bem {safeHomeTime(r.safe_home_at)}</span>}</span>{event.status !== "cancelled" && <div className="flex gap-2">
@@ -205,7 +201,7 @@ function MyEvents({ events, registrations, owner, title, empty }: { events: Even
               {r.certificate_id && r.certificate_code ? <CertificateRevoke id={r.certificate_id} code={r.certificate_code} revokedAt={r.certificate_revoked_at} reason={r.certificate_revoke_reason} returnTo="/dashboard" revoke={revokeCertificate} unrevoke={unrevokeCertificate} /> : r.checked_in_at && canIssueCertificate(r.ends_at) && <form action={issueCertificate}><input type="hidden" name="event_id" value={event.id} /><input type="hidden" name="recipient_id" value={r.participant_id} /><SubmitButton className="text-accent hover:underline">emitir certificado</SubmitButton></form>}
             </div>}</li>)}</ul>}
           </li>;
-        }) : [...registrations].sort(byDate).map((r) => <li key={r.id} className="rounded-xl border border-line p-3"><p className="font-medium">{r.title}</p><p className="mt-1 text-xs text-muted">{new Date(r.starts_at).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" })} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} /></p>{r.event_status === "cancelled" && <p className="mt-2 text-xs text-red-300">Evento cancelado pela organizacao.</p>}<PresenceActions r={r} returnTo="/dashboard" /><MyCertificate r={r} />{r.status === "approved" && r.checked_in_at && r.event_status !== "cancelled" && eventReviewOpen(r.ends_at) && <Link href={`/avaliar?evento=${r.event_id}`} className="mt-2 inline-block text-xs text-accent hover:underline">Avaliar o evento</Link>}{canCancelRegistration(r) && <CancelRegistration eventId={r.event_id} returnTo="/dashboard" label="Cancelar inscricao" className="mt-3" />}</li>)}</ul>
+        }) : [...registrations].sort(byDate).map((r) => <li key={r.id} className="rounded-xl border border-line p-3"><p className="font-medium">{r.title}</p><p className="mt-1 text-xs text-muted">{new Date(r.starts_at).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" })} · <Badge kind={r.status} label={r.status === "requested" ? "aguardando" : r.status === "approved" ? "confirmado" : "lista de espera"} /></p>{r.event_status === "cancelled" && <p className="mt-2 text-xs text-red-300">Evento cancelado pela organizacao.</p>}<PresenceActions r={r} returnTo="/dashboard" /><MyCertificate r={r} />{r.status === "approved" && r.checked_in_at && r.event_status !== "cancelled" && eventReviewOpen(r.ends_at) && <Link href={`/avaliar?evento=${r.event_id}`} className="mt-2 inline-block text-xs text-accent hover:underline">Avaliar o evento</Link>}{canCancelRegistration(r) && <CancelRegistration eventId={r.event_id} returnTo="/dashboard" label="Cancelar inscrição" className="mt-3" />}</li>)}</ul>
       )}
     </Card>
   );
@@ -218,7 +214,7 @@ function UpcomingMeetings({ meetings, userId }: { meetings: Meeting[]; userId: n
 
 function MeetingPlanner({ links }: { links: MeetingLink[] }) {
   if (!links.length) return null;
-  return <FoldCard title="Agendar encontro de mentoria"><form action={scheduleMentorshipMeeting} className="mt-3 grid gap-2 sm:grid-cols-[1.3fr_1.5fr_0.7fr_auto]"><select name="mentorship_id" className={inputCls}>{links.map((l) => <option key={l.mentorship_id} value={l.mentorship_id}>{l.name}</option>)}</select><input name="scheduled_at" type="datetime-local" required className={inputCls}/><input name="duration_minutes" type="number" min="15" max="480" defaultValue="60" className={inputCls}/><SubmitButton className={btnSecondaryCls}>Agendar</SubmitButton></form></FoldCard>;
+  return <FoldCard title="Agendar encontro de mentoria"><form action={scheduleMentorshipMeeting} className="mt-3 grid gap-2 sm:grid-cols-[1.3fr_1.5fr_0.7fr_auto]"><select name="mentorship_id" className={inputCls}>{links.map((l) => <option key={l.mentorship_id} value={l.mentorship_id}>{l.name}</option>)}</select><input name="scheduled_at" type="datetime-local" required className={inputCls}/><input name="duration_minutes" type="number" min="15" max="480" defaultValue="60" className={inputCls}/><SubmitButton className="btn-secondary">Agendar</SubmitButton></form></FoldCard>;
 }
 
 function OpportunityEditor({ myOpps }: { myOpps: OppRow[] }) {
@@ -229,16 +225,16 @@ function OpportunityEditor({ myOpps }: { myOpps: OppRow[] }) {
       </p>
       <form action={addOpportunity} className="mt-3 space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input name="title" required placeholder="Titulo" className={inputCls} />
+          <input name="title" required placeholder="Título" className={inputCls} />
           <select name="type" required className={inputCls}>
             <option value="open_source">Open source</option>
             <option value="evento">Evento</option>
             <option value="vaga">Vaga</option>
           </select>
         </div>
-        <textarea name="description" rows={2} placeholder="Descricao" className={inputCls} />
-        <input name="skills" placeholder="Skills desejadas (virgula)" className={inputCls} />
-        <SubmitButton className={btnSecondaryCls}>Publicar</SubmitButton>
+        <textarea name="description" rows={2} placeholder="Descrição" className={inputCls} />
+        <input name="skills" placeholder="Skills desejadas (vírgula)" className={inputCls} />
+        <SubmitButton className="btn-secondary">Publicar</SubmitButton>
       </form>
       {myOpps.length > 0 && (
         <ul className="mt-4 space-y-2">
@@ -276,10 +272,10 @@ function PendingRequests({ rows }: { rows: LinkRow[] }) {
             </div>
             <form action={respondMentorship} className="flex gap-2">
               <input type="hidden" name="id" value={r.mentorship_id} />
-              <SubmitButton name="decision" value="accept" className={btnCls}>
+              <SubmitButton name="decision" value="accept" className="btn-primary">
                 Aceitar
               </SubmitButton>
-              <SubmitButton name="decision" value="decline" className={btnSecondaryCls}>
+              <SubmitButton name="decision" value="decline" className="btn-secondary">
                 Recusar
               </SubmitButton>
             </form>
@@ -337,7 +333,7 @@ function NetworkList({ rows, title, empty }: { rows: LinkRow[]; title: string; e
 
 function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
   const mentee = role === "mentee";
-  const title = mentee ? "Mentores sugeridos para voce" : "Mentorados sugeridos para voce";
+  const title = mentee ? "Mentores sugeridos para você" : "Mentorados sugeridos para você";
   const fill = role === "company"
     ? <>Publique um projeto com ferramentas e areas para receber sugestoes. <Link href="/meus-projetos" className="text-accent hover:underline">Meus projetos</Link></>
     : <>Complete seu perfil para receber sugestoes. <Link href="/perfil" className="text-accent hover:underline">Completar perfil</Link></>;
@@ -440,7 +436,6 @@ export default async function DashboardPage({
   const registrations = myRegistrations.filter((r) => !presence.includes(r));
   const myTasks = await myOpenTasks(user.id);
   const impact = await personalImpact(user.id, user.role);
-  const showImpact = !!(await getProfile(user.id)).show_impact;
   const reviewSummary = isMentorSide ? await mentorSummary(user.id) : null;
   const suggestions = await dashboardSuggestions(user);
 
@@ -472,14 +467,14 @@ export default async function DashboardPage({
 
       {(incoming.length > 0 || invites.length > 0 || toAnswer.length > 0 || presence.length > 0 || myTasks.length > 0) && (
         <section aria-labelledby="atencao" className="space-y-4">
-          <h2 id="atencao" className="text-lg font-semibold">Precisa da sua atencao</h2>
-          {presence.length > 0 && <MyEvents events={[]} registrations={presence} owner={false} title="Confirme sua presenca" />}
+          <h2 id="atencao" className="text-lg font-semibold">Precisa da sua atenção</h2>
+          {presence.length > 0 && <MyEvents events={[]} registrations={presence} owner={false} title="Confirme sua presença" />}
           <PendingRequests rows={incoming} />
           {invites.length > 0 && (
             <Card className="border-accent/50">
               <h3 className="font-semibold">Convites de mentoria</h3>
               <p className="mt-1 text-sm text-muted">{invites.map((i) => i.name).join(", ")} {invites.length === 1 ? "convidou" : "convidaram"} voce para uma mentoria.</p>
-              <Link href="/minha-rede?aba=mentores" className={`${btnCls} mt-3`}>Responder</Link>
+              <Link href="/minha-rede?aba=mentores" className={`btn-primary mt-3`}>Responder</Link>
             </Card>
           )}
           {toAnswer.length > 0 && (
@@ -504,19 +499,36 @@ export default async function DashboardPage({
         </section>
       )}
 
+      <TrajectoryCard
+        milestones={[
+          { label: "Você chegou à Ponte", detail: "Começo da travessia", done: true },
+          { label: network.length > 0 ? "Mentoria iniciada" : "Primeira mentoria", detail: network.length > 0 ? `${network[0].name}` : "Encontre quem te acompanha", done: network.length > 0 },
+          { label: myContribs.length > 0 || myEvents.length > 0 ? "Primeiro projeto ou evento" : "Primeiro projeto", detail: myContribs.length > 0 ? `${myContribs.length} contribuições` : myEvents.length > 0 ? "Organizando" : "Construa algo público", done: myContribs.length > 0 || myEvents.length > 0 },
+          { label: "Marco no caminho", detail: impact.some((i) => i.value > 0) ? "Evidências no perfil" : "Sua trajetória vira evidência", done: impact.some((i) => i.value > 0) },
+        ]}
+        nextStep={network.length === 0 ? "Encontrar um mentor" : myContribs.length === 0 && myEvents.length === 0 ? "Criar seu primeiro projeto" : undefined}
+        nextAction={network.length === 0 ? "Buscar mentores" : "Criar projeto"}
+        nextHref={network.length === 0 ? "/mentores" : "/projetos/novo"}
+      />
+      {(user.role === "mentee" || user.role === "mentor" || user.role === "company") && (
+        <p className="mt-3 text-right">
+          <Link href="/minha-evolucao" className="text-xs text-accent hover:underline">Ver minha evolucao →</Link>
+        </p>
+      )}
+
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <UpcomingMeetings meetings={meetings.filter((m) => !toAnswer.includes(m))} userId={user.id} />
         {(user.role === "mentee" || registrations.length > 0) && (
-          <MyEvents events={[]} registrations={registrations} owner={false} empty={presence.length ? "Nenhuma outra inscricao." : undefined} />
+          <MyEvents events={[]} registrations={registrations} owner={false} empty={presence.length ? "Nenhuma outra inscrição." : undefined} />
         )}
         {(isMentorSide || myEvents.length > 0) && <MyEvents events={myEvents} registrations={eventRegistrations} owner />}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {isMentorSide ? (
-          <NetworkList rows={network} title="Minha rede de mentorados" empty="Ninguem na sua rede ainda. Aceite solicitacoes de mentoria." />
+          <NetworkList rows={network} title="Minha rede de mentorados" empty="Ninguém na sua rede ainda. Aceite solicitações de mentoria." />
         ) : (
-          <NetworkList rows={network} title="Meus mentores" empty="Voce ainda nao tem mentores. Explore a comunidade e solicite mentoria." />
+          <NetworkList rows={network} title="Meus mentores" empty="Você ainda não tem mentores. Explore a comunidade e solicite mentoria." />
         )}
               {sentPending.length > 0 && (
                 <Card>
@@ -541,37 +553,25 @@ export default async function DashboardPage({
           <Card className="border-amber-400/40 bg-amber-400/5">
             <h2 className="font-semibold">Encontrar talentos</h2>
             <p className="mt-1 text-sm text-muted">Busque mentorados por habilidade e veja contribuicoes reais recomendadas por mentores.</p>
-            <Link href="/talentos" className={`${btnCls} mt-3`}>Buscar talentos</Link>
+            <Link href="/talentos" className={`btn-primary mt-3`}>Buscar talentos</Link>
           </Card>
         )}
         {user.role === "mentee" && (
           <Card className="border-accent/40 bg-accent/5">
             <h2 className="font-semibold">Encontrar mentores</h2>
-            <p className="mt-1 text-sm text-muted">Voce pode ter varios mentores, de areas diferentes.</p>
-            <Link href="/mentores" className={`${btnCls} mt-3`}>Explorar mentores</Link>
+            <p className="mt-1 text-sm text-muted">Você pode ter vários mentores, de áreas diferentes.</p>
+            <Link href="/mentores" className={`btn-primary mt-3`}>Explorar mentores</Link>
           </Card>
         )}
       </div>
 
-      <Card>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Meu impacto</h2>
-          {(user.role === "mentee" || user.role === "mentor" || user.role === "company") && <Link href="/minha-evolucao" className="text-xs text-accent hover:underline">Ver minha evolucao →</Link>}
-        </div>
-        <p className="mt-1 text-xs text-muted">So voce ve estes numeros, a menos que escolha mostra-los no seu perfil publico.</p>
-        <ImpactGrid items={impact} />
-        <form action={setImpactVisibility} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" name="show_impact" value="1" defaultChecked={showImpact} />Mostrar meu impacto no perfil publico</label>
-          <SubmitButton className="text-xs text-accent hover:underline">Salvar</SubmitButton>
-        </form>
-      </Card>
               {reviewSummary && (
                 <Card>
                   <h2 className="font-semibold">Avaliacoes das suas mentorias</h2>
                   {reviewSummary.avg === null ? (
-                    <p className="mt-1 text-sm text-muted">A media aparece quando houver pelo menos 3 avaliacoes de mentorados (agora: {reviewSummary.count}). Para proteger quem avalia, os comentarios nao aparecem.</p>
+                    <p className="mt-1 text-sm text-muted">A média aparece quando houver pelo menos 3 avaliações de mentorados (agora: {reviewSummary.count}). Para proteger quem avalia, os comentários não aparecem.</p>
                   ) : (
-                    <p className="mt-1 text-sm text-muted"><span className="text-lg font-semibold text-fg">{reviewSummary.avg.toLocaleString("pt-BR")} de 5</span> em {reviewSummary.count} avaliacoes · {reviewSummary.recommendPct}% recomendariam · {reviewSummary.agreedPct}% disseram que os encontros aconteceram como combinado. Os comentarios nao aparecem, para proteger quem avalia.</p>
+                    <p className="mt-1 text-sm text-muted"><span className="text-lg font-semibold text-fg">{reviewSummary.avg.toLocaleString("pt-BR")} de 5</span> em {reviewSummary.count} avaliações · {reviewSummary.recommendPct}% recomendariam · {reviewSummary.agreedPct}% disseram que os encontros aconteceram como combinado. Os comentários não aparecem, para proteger quem avalia.</p>
                   )}
                 </Card>
               )}
@@ -590,17 +590,17 @@ export default async function DashboardPage({
                 Projetos, PRs, palestras e eventos — visiveis no seu perfil publico para empresas.
               </p>
               <form action={addContribution} className="mt-3 space-y-3">
-                <input name="title" required maxLength={150} placeholder="Titulo da contribuicao" className={inputCls} />
+                <input name="title" required maxLength={150} placeholder="Título da contribuição" className={inputCls} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <input name="url" type="text" inputMode="url" maxLength={500} placeholder="Link (opcional, ex.: github.com/meu-projeto)" aria-label="Link da contribuicao" className={inputCls} />
+                  <input name="url" type="text" inputMode="url" maxLength={500} placeholder="Link (opcional, ex.: github.com/meu-projeto)" aria-label="Link da contribuição" className={inputCls} />
                   <select name="type" className={inputCls}>
                     <option value="projeto">Projeto</option>
                     <option value="open_source">Open source</option>
                     <option value="evento">Evento / palestra</option>
                   </select>
                 </div>
-                <textarea name="description" rows={2} maxLength={1000} placeholder="O que voce fez?" className={inputCls} />
-                <SubmitButton className={btnSecondaryCls}>Publicar contribuicao</SubmitButton>
+                <textarea name="description" rows={2} maxLength={1000} placeholder="O que você fez?" className={inputCls} />
+                <SubmitButton className="btn-secondary">Publicar contribuicao</SubmitButton>
               </form>
               {myContribs.length > 0 && (
                 <ul className="mt-4 space-y-3">

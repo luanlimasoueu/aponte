@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Badge, Eyebrow } from "@/components/ui";
+import { Eyebrow } from "@/components/ui";
+import { EventCard } from "@/components/event-card";
+import { TimelineStep } from "@/components/timeline-step";
 import { getDb, type PlatformEvent } from "@/lib/db";
 import { eventNow } from "@/lib/event-time";
 
@@ -8,74 +10,71 @@ export const dynamic = "force-dynamic";
 const PATHS = [
   {
     href: "/sou-mentor",
-    label: "Sou Mentor",
-    description: "Compartilhe o que voce sabe: acompanhe mentorados, oriente projetos e de feedback sobre a evolucao de cada um.",
+    label: "Quero orientar",
+    description: "Compartilhe o que você sabe: acompanhe mentorados, oriente projetos e dê feedback.",
   },
   {
     href: "/sou-mentorado",
-    label: "Sou Mentorado",
-    description: "Encontre mentores compativeis com o que voce quer aprender, crie projetos e acompanhe suas metas.",
+    label: "Quero aprender",
+    description: "Encontre mentores compatíveis, crie projetos e acompanhe suas metas.",
   },
   {
     href: "/sou-empresa",
-    label: "Sou Empresa",
-    description: "Publique projetos reais e encontre mentorados com as ferramentas e os objetivos que voce procura.",
+    label: "Quero abrir portas",
+    description: "Publique projetos e encontre mentorados com as ferramentas que você procura.",
   },
 ];
 
-const MODALITY_LABEL: Record<string, string> = { online: "Online", in_person: "Presencial", hybrid: "Hibrido" };
+const TRAVESSIA = [
+  {
+    title: "Ponto de partida",
+    description: "Alguém quer trabalhar na área, mas nunca teve a oportunidade.",
+    accent: false,
+  },
+  {
+    title: "Quem atravessa junto",
+    description: "Um mentor ajuda a escolher o primeiro projeto e o próximo passo.",
+    accent: false,
+  },
+  {
+    title: "O que ela construiu",
+    description: "Um projeto real, com recomendação do mentor, no próprio perfil.",
+    accent: false,
+  },
+  {
+    title: "Marco no caminho",
+    description: "O projeto vira evidência: portas se abrem para quem constrói.",
+    accent: true,
+  },
+];
 
-// Numeros abaixo disso nao aparecem: um contador quase zerado passa a impressao de site vazio.
 const MIN_STAT = 10;
-
-const STEPS = [
-  {
-    title: "Crie seu perfil",
-    description:
-      "Mentor, mentorado ou empresa — cada papel tem um espaco na rede.",
-  },
-  {
-    title: "Conecte-se",
-    description:
-      "Mentorados pedem mentoria; mentores aceitam e passam a fazer parte da mesma rede.",
-  },
-  {
-    title: "Construa em publico",
-    description:
-      "Contribuicoes recomendadas por mentores viram evidencia real para empresas que buscam talento.",
-  },
-];
 
 function NetworkVisual() {
   return (
     <svg
       viewBox="0 0 520 520"
       fill="none"
-      className="h-auto w-full max-w-[520px]"
+      className="h-auto w-full max-w-[400px]"
       role="img"
-      aria-label="Visual abstrato de uma rede de conexoes"
+      aria-label="Visual abstrato de uma rede de conexões"
     >
       <defs>
         <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#9db4ff" stopOpacity="0.16" />
-          <stop offset="55%" stopColor="#9db4ff" stopOpacity="0.05" />
-          <stop offset="100%" stopColor="#9db4ff" stopOpacity="0" />
+          <stop offset="0%" stopColor="#9db5ff" stopOpacity="0.16" />
+          <stop offset="55%" stopColor="#9db5ff" stopOpacity="0.05" />
+          <stop offset="100%" stopColor="#9db5ff" stopOpacity="0" />
         </radialGradient>
       </defs>
-
       <circle cx="260" cy="260" r="250" fill="url(#heroGlow)" />
-
-      {/* orbits */}
-      <circle cx="260" cy="260" r="210" stroke="rgba(174,185,187,0.18)" strokeWidth="1" />
-      <circle cx="260" cy="260" r="150" stroke="rgba(174,185,187,0.14)" strokeWidth="1" strokeDasharray="2 7" />
+      <circle cx="260" cy="260" r="210" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+      <circle cx="260" cy="260" r="150" stroke="rgba(255,255,255,0.08)" strokeWidth="1" strokeDasharray="2 7" />
       <g className="origin-[260px_260px] animate-[spin_90s_linear_infinite]">
-        <circle cx="260" cy="260" r="90" stroke="rgba(174,185,187,0.2)" strokeWidth="1" />
-        <circle cx="345" cy="229" r="4" fill="#0c1720" stroke="#9db4ff" strokeWidth="1.4" />
-        <circle cx="229" cy="345" r="4" fill="#0c1720" stroke="#9db4ff" strokeWidth="1.4" />
+        <circle cx="260" cy="260" r="90" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+        <circle cx="345" cy="229" r="4" fill="#0f1923" stroke="#9db5ff" strokeWidth="1.4" />
+        <circle cx="229" cy="345" r="4" fill="#0f1923" stroke="#9db5ff" strokeWidth="1.4" />
       </g>
-
-      {/* connections */}
-      <g stroke="rgba(174,185,187,0.28)" strokeWidth="1">
+      <g stroke="rgba(255,255,255,0.18)" strokeWidth="1">
         <line x1="260" y1="260" x2="345" y2="229" />
         <line x1="260" y1="260" x2="229" y2="345" />
         <line x1="345" y1="229" x2="390" y2="335" />
@@ -84,20 +83,16 @@ function NetworkVisual() {
         <line x1="119" y1="209" x2="164" y2="145" />
         <line x1="119" y1="209" x2="260" y2="260" />
       </g>
-
-      {/* outer nodes */}
-      <circle cx="332" cy="63" r="5" fill="#0c1720" stroke="#9db4ff" strokeWidth="1.4" />
-      <circle cx="62" cy="332" r="5" fill="#0c1720" stroke="#9db4ff" strokeWidth="1.4" />
-      <circle cx="390" cy="335" r="4" fill="#9db4ff" fillOpacity="0.9" />
-      <circle cx="119" cy="209" r="4" fill="#9db4ff" fillOpacity="0.9" />
-      <circle cx="164" cy="145" r="3" fill="#9db4ff" fillOpacity="0.5" />
-      <circle cx="447" cy="190" r="3" fill="#9db4ff" fillOpacity="0.4" />
-      <circle cx="150" cy="430" r="3" fill="#9db4ff" fillOpacity="0.4" />
-
-      {/* center node */}
-      <circle cx="260" cy="260" r="26" stroke="rgba(157,180,255,0.35)" strokeWidth="1" />
-      <circle cx="260" cy="260" r="14" fill="#9db4ff" fillOpacity="0.15" />
-      <circle cx="260" cy="260" r="8" fill="#9db4ff" />
+      <circle cx="332" cy="63" r="5" fill="#0f1923" stroke="#9db5ff" strokeWidth="1.4" />
+      <circle cx="62" cy="332" r="5" fill="#0f1923" stroke="#9db5ff" strokeWidth="1.4" />
+      <circle cx="390" cy="335" r="4" fill="#9db5ff" fillOpacity="0.9" />
+      <circle cx="119" cy="209" r="4" fill="#9db5ff" fillOpacity="0.9" />
+      <circle cx="164" cy="145" r="3" fill="#9db5ff" fillOpacity="0.5" />
+      <circle cx="447" cy="190" r="3" fill="#9db5ff" fillOpacity="0.4" />
+      <circle cx="150" cy="430" r="3" fill="#9db5ff" fillOpacity="0.4" />
+      <circle cx="260" cy="260" r="26" stroke="rgba(157,181,255,0.35)" strokeWidth="1" />
+      <circle cx="260" cy="260" r="14" fill="#9db5ff" fillOpacity="0.15" />
+      <circle cx="260" cy="260" r="8" fill="#9db5ff" />
     </svg>
   );
 }
@@ -105,167 +100,136 @@ function NetworkVisual() {
 export default async function Home() {
   const db = getDb();
   const events = await db
-    .prepare("SELECT * FROM events WHERE status = 'published' AND ends_at >= ? ORDER BY starts_at LIMIT 3")
+    .prepare("SELECT * FROM events WHERE status = 'published' AND ends_at >= ? ORDER BY starts_at LIMIT 1")
+    .all(eventNow()) as unknown as PlatformEvent[];
+  const nextEvents = await db
+    .prepare("SELECT * FROM events WHERE status = 'published' AND ends_at >= ? ORDER BY starts_at LIMIT 4")
     .all(eventNow()) as unknown as PlatformEvent[];
   const count = async (sql: string) => ((await db.prepare(sql).get()) as { n: number }).n;
   const stats = [
     { value: await count("SELECT COUNT(*) AS n FROM users WHERE role = 'mentor' AND account_status = 'active'"), label: "mentores ativos" },
     { value: await count("SELECT COUNT(*) AS n FROM users WHERE role = 'mentee' AND account_status = 'active'"), label: "mentorados" },
     { value: await count("SELECT COUNT(*) AS n FROM mentorships WHERE status = 'active'"), label: "mentorias em andamento" },
-    { value: await count("SELECT COUNT(*) AS n FROM projects WHERE visibility IN ('public','invite') AND status NOT IN ('rascunho','arquivado')"), label: "projetos abertos a comunidade" },
+    { value: await count("SELECT COUNT(*) AS n FROM projects WHERE visibility IN ('public','invite') AND status NOT IN ('rascunho','arquivado')"), label: "projetos abertos" },
   ].filter((s) => Number(s.value) >= MIN_STAT);
+
   return (
     <div>
       {/* Hero */}
-      <section className="grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="grid items-center gap-10 py-12 sm:py-20 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <Eyebrow>Comunidade aberta de mentoria</Eyebrow>
-          <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl xl:text-7xl">
-            A ponte entre quem{" "}
-            <br className="hidden sm:block" />
-            ja trilhou o caminho{" "}
-            <br className="hidden sm:block" />e <span className="text-accent">quem esta comecando</span>
+          <h1 className="mt-5 text-[32px] font-bold leading-[1.15] tracking-tight sm:text-5xl">
+            Experiência se constrói.{" "}
+            <span className="text-accent">E não precisa ser sozinho.</span>
           </h1>
-          <p className="mt-7 max-w-md text-lg leading-relaxed text-muted">
-            Comunidade aberta que conecta profissionais experientes a pessoas em
-            inicio de carreira ou transicao — em qualquer idade e qualquer area.
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
+            Encontre quem já fez o caminho e construa algo que mostre do que você é capaz.
           </p>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/signup"
-              className="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 font-semibold text-ink transition-colors hover:bg-accent-strong"
-            >
-              Entrar para a comunidade
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Link href="/signup" className="btn-primary w-full sm:w-auto">
+              Começar minha travessia
             </Link>
-            <Link
-              href="/mentores"
-              className="inline-flex items-center justify-center rounded-md border border-line px-6 py-3 font-medium text-fg transition-colors hover:border-fg/40 hover:bg-raised"
-            >
-              Explorar mentores
-            </Link>
-            <Link
-              href="/sobre"
-              className="inline-flex items-center justify-center rounded-md border border-line px-6 py-3 font-medium text-fg transition-colors hover:border-fg/40 hover:bg-raised"
-            >
+            <Link href="/sobre" className="text-sm font-medium text-accent hover:underline">
               Conheça a Ponte
             </Link>
           </div>
         </div>
-        <div className="flex justify-center lg:justify-end">
+        <div className="hidden justify-center lg:flex lg:justify-end">
           <NetworkVisual />
         </div>
       </section>
 
-      {/* Tres acessos */}
-      <section aria-labelledby="caminhos" className="pb-20">
-        <h2 id="caminhos" className="sr-only">Escolha como voce quer participar</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+      {/* Como é uma travessia */}
+      <section className="py-14">
+        <h2 className="text-xl font-bold sm:text-2xl">Como é uma travessia</h2>
+        <ol className="mt-6 space-y-8">
+          {TRAVESSIA.map((step, i) => (
+            <TimelineStep
+              key={step.title}
+              title={step.title}
+              description={step.description}
+              accent={step.accent}
+              isLast={i === TRAVESSIA.length - 1}
+            />
+          ))}
+        </ol>
+      </section>
+
+      {/* Próximo encontro */}
+      {events.length > 0 && (
+        <section className="py-14">
+          <h2 className="text-xl font-bold sm:text-2xl">Próximo encontro</h2>
+          <div className="mt-5">
+            <EventCard event={events[0]} />
+          </div>
+        </section>
+      )}
+
+      {/* Caminhos */}
+      <section aria-labelledby="caminhos" className="py-14">
+        <h2 id="caminhos" className="text-xl font-bold sm:text-2xl">Escolha seu caminho</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {PATHS.map((p) => (
             <Link
               key={p.href}
               href={p.href}
-              className="group flex flex-col rounded-lg border border-line bg-surface p-6 transition-colors hover:border-accent focus-visible:border-accent"
+              className="group flex flex-col rounded-xl border border-line bg-surface p-6 transition-colors hover:border-accent focus-visible:border-accent"
             >
-              <span className="text-xl font-bold tracking-tight">{p.label}</span>
+              <span className="text-lg font-bold tracking-tight">{p.label}</span>
               <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">{p.description}</span>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-                Comecar <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
+                Começar <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
               </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 01 — Como funciona */}
-      <section className="border-t border-line py-20">
-        <div className="grid gap-12 lg:grid-cols-[200px_1fr]">
-          <div className="order-2 grid gap-x-10 gap-y-12 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <div
-                key={s.title}
-                className="group border-t border-line pt-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent"
-              >
-                <span className="font-mono text-xs text-accent">0{i + 1}</span>
-                <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{s.description}</p>
-              </div>
+      {/* Próximos eventos */}
+      {nextEvents.length > 1 && (
+        <section className="border-t border-line py-14">
+          <div className="flex items-end justify-between">
+            <h2 className="text-xl font-bold sm:text-2xl">Encontros</h2>
+            <Link href="/eventos" className="text-sm text-accent">
+              Ver todos →
+            </Link>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {nextEvents.slice(1).map((e) => (
+              <EventCard key={e.id} event={e} />
             ))}
           </div>
-          <div className="order-1">
-            <span className="font-mono text-xs text-muted">01</span>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight">Como funciona</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted lg:max-w-[200px]">
-              Um processo simples, do perfil a evidencia publica.
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* 02 — Eventos e impacto */}
-      <section className="border-t border-line py-20">
-        <div className="grid gap-12 lg:grid-cols-[200px_1fr]">
-          <div>
-            <span className="font-mono text-xs text-muted">02</span>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight">Proximos eventos</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">Abertos a todos os perfis, online e presenciais.</p>
-            <Link href="/eventos" className="mt-5 inline-flex items-center gap-1.5 text-sm text-accent">
-              Ver todos <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-          <div className="space-y-10">
-            {events.length === 0 ? (
-              <p className="text-sm text-muted">Nenhum evento publicado no momento.</p>
-            ) : (
-              <ul className="grid gap-4 sm:grid-cols-3">
-                {events.map((e) => (
-                  <li key={e.id}>
-                    <Link href={`/eventos/${e.id}`} className="block h-full rounded-lg border border-line p-5 transition-colors hover:border-accent">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge kind={e.modality} label={MODALITY_LABEL[e.modality]} />
-                        {e.category && <Badge kind="projeto" label={e.category} />}
-                      </div>
-                      <p className="mt-3 font-semibold">{e.title}</p>
-                      <p className="mt-2 text-xs text-muted">
-                        {new Date(e.starts_at).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" })}
-                        {e.city ? ` · ${e.city}${e.state ? `/${e.state}` : ""}` : ""}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {stats.length > 0 && <dl className="grid grid-cols-2 gap-6 border-t border-line pt-8 sm:grid-cols-4">
-              {stats.map((s) => (
-                <div key={s.label}>
-                  <dt className="text-xs text-muted">{s.label}</dt>
-                  <dd className="mt-1 text-3xl font-bold tabular-nums">{s.value}</dd>
-                </div>
-              ))}
-            </dl>}
-          </div>
-        </div>
-      </section>
+      {/* Stats */}
+      {stats.length > 0 && (
+        <section className="border-t border-line py-14">
+          <dl className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label}>
+                <dt className="text-xs text-muted">{s.label}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {/* CTA final */}
-      <section className="border-t border-line py-20">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-lg border border-line bg-surface px-8 py-12 sm:px-12 lg:flex-row lg:items-center">
+      <section className="border-t border-line py-14">
+        <div className="flex flex-col items-start gap-6 rounded-xl border border-line bg-surface px-8 py-10 sm:px-10 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <Eyebrow>Ponte</Eyebrow>
-            <h2 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">
-              Comunidade aberta de mentoria, em qualquer idade e qualquer area.
+            <h2 className="max-w-lg text-2xl font-bold tracking-tight">
+              Pronto para começar sua travessia?
             </h2>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
-            <Link
-              href="/signup"
-              className="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 font-semibold text-ink transition-colors hover:bg-accent-strong"
-            >
-              Entrar para a comunidade
+          <div className="flex shrink-0 gap-3">
+            <Link href="/signup" className="btn-primary">
+              Criar conta
             </Link>
-            <Link
-              href="/mentores"
-              className="inline-flex items-center justify-center rounded-md border border-line px-6 py-3 font-medium text-fg transition-colors hover:border-fg/40 hover:bg-raised"
-            >
+            <Link href="/mentores" className="btn-secondary">
               Explorar mentores
             </Link>
           </div>

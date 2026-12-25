@@ -2,17 +2,18 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ponte — mentoria entre geracoes",
+    name: "Ponte — mentoria entre gerações",
     short_name: "Ponte",
     description:
-      "Conecta profissionais experientes a pessoas em inicio de carreira ou transicao.",
+      "Conecta profissionais experientes a pessoas em início de carreira ou transição.",
     lang: "pt-BR",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#071018",
-    theme_color: "#071018",
+    background_color: "#08101a",
+    theme_color: "#08101a",
+    categories: ["education", "social"],
     icons: [
       {
         src: "/icons/icon-192.png",
@@ -29,6 +30,18 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
+      },
+    ],
+    shortcuts: [
+      {
+        name: "Eventos",
+        url: "/eventos",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Mensagens",
+        url: "/mensagens",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
     ],
   };

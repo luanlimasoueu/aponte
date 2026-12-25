@@ -10,7 +10,7 @@ test("painel: sugestoes de mentores compativeis, sem vinculos, e aviso de perfil
   const [{ data }] = await sql<{ data: string }>("main", "SELECT data FROM profiles WHERE user_id = ?", [pedro]);
   try {
     await page.goto("/dashboard");
-    const list = page.getByRole("list", { name: "Mentores sugeridos para voce" });
+    const list = page.getByRole("list", { name: "Mentores sugeridos para você" });
     const items = list.locator("li");
     await expect(items.first()).toContainText("Carlos Lima");
     await expect(items.first()).toContainText(/\d+%/);
@@ -21,7 +21,7 @@ test("painel: sugestoes de mentores compativeis, sem vinculos, e aviso de perfil
 
     await sql("main", "INSERT INTO mentorships (mentor_id, mentee_id, status) VALUES (?,?, 'pending')", [carlos, pedro]);
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { name: "Mentores sugeridos para voce" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mentores sugeridos para você" })).toBeVisible();
     await expect(list.getByRole("link", { name: "Carlos Lima" })).toHaveCount(0);
 
     await sql("main", "UPDATE profiles SET data = '{}' WHERE user_id = ?", [pedro]);

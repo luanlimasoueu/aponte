@@ -32,7 +32,7 @@ test("eventos pagos: valor validado, aprovacao obrigatoria e pagamento so para q
   const visitor = await (await browser.newContext({ baseURL: MAIN })).newPage();
   await visitor.goto(`/eventos/${ev.id}`);
   await expect(visitor.getByText("R$ 50,00")).toBeVisible();
-  await expect(visitor.getByText("A Ponte nao recebe nem devolve valores.")).toBeVisible();
+  await expect(visitor.getByText("A Ponte não recebe nem devolve valores.")).toBeVisible();
   await expect(visitor.getByText("Pix para a chave e2e@pix.dev")).toHaveCount(0);
   await visitor.goto("/eventos");
   await expect(visitor.locator("div").filter({ hasText: title }).getByText("R$ 50,00").first()).toBeVisible();
@@ -43,7 +43,7 @@ test("eventos pagos: valor validado, aprovacao obrigatoria e pagamento so para q
   await expect(maria.getByText("Pix para a chave e2e@pix.dev")).toHaveCount(0);
   await maria.locator("input[name=lgpd]").check();
   await maria.locator("input[name=paid_ack]").check();
-  await maria.getByRole("button", { name: "Solicitar inscricao" }).click();
+  await maria.getByRole("button", { name: "Quero participar" }).click();
   await expect(maria.getByText("Solicitacao enviada. Faca o pagamento")).toBeVisible();
   await expect(maria.getByText("Pix para a chave e2e@pix.dev")).toBeVisible();
   await expect(maria.getByRole("link", { name: "Pagar no site do organizador" })).toHaveAttribute("href", "https://sympla.com.br/e2e-pago");

@@ -53,7 +53,7 @@ export function SkillChips({ skills }: { skills: string }) {
       {items.map((s) => (
         <span
           key={s}
-          className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-muted"
+          className="rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs text-muted"
         >
           {s}
         </span>
@@ -64,7 +64,7 @@ export function SkillChips({ skills }: { skills: string }) {
 
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <div id={id} className={`rounded-lg border border-line bg-surface p-5 ${className}`}>
+    <div id={id} className={`rounded-xl border border-line bg-surface p-5 ${className}`}>
       {children}
     </div>
   );
@@ -73,7 +73,7 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
 /** Quadro recolhido: mostra so o titulo e abre o conteudo ao toque. Usado nos formularios do Painel. */
 export function FoldCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group rounded-lg border border-line bg-surface">
+    <details className="group rounded-xl border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
         <h3 className="font-semibold">{title}</h3>
         <svg width="16" height="16" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0 text-muted transition-transform group-open:rotate-180"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
@@ -123,13 +123,13 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export const inputCls =
-  "touch-target w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
+  "touch-target w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
 
 export const btnCls =
-  "touch-target inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink hover:bg-accent-strong transition-colors cursor-pointer";
+  "touch-target inline-flex items-center justify-center rounded-xl bg-fg px-4 py-2 text-sm font-semibold text-btn-text hover:opacity-90 transition-opacity cursor-pointer";
 
 export const btnSecondaryCls =
-  "touch-target inline-flex items-center justify-center rounded-md border border-line bg-transparent px-4 py-2 text-sm font-medium text-fg hover:border-fg/40 hover:bg-raised transition-colors cursor-pointer";
+  "touch-target inline-flex items-center justify-center rounded-xl border border-line bg-transparent px-4 py-2 text-sm font-medium text-fg hover:border-fg/40 hover:bg-raised transition-colors cursor-pointer";
 
 export function CheckGroup({
   legend, name, options, selected = [], hint, columns = 2,
@@ -150,9 +150,9 @@ export function CheckGroup({
         {options.map((o) => (
           <label
             key={o}
-            className="touch-target flex cursor-pointer items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+            className="touch-target flex cursor-pointer items-center gap-2 rounded-xl border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
           >
-            <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="accent-[#9db4ff]" />
+            <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="accent-accent" />
             {o}
           </label>
         ))}

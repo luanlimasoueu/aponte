@@ -13,8 +13,8 @@ test("evento encerrado nao aparece na lista nem aceita inscricao", async ({ brow
   await expect(maria.locator("main")).not.toContainText(title);
   const [{ id: eventId }] = await sql<{ id: number }>("main", "SELECT id FROM events WHERE title = ?", [title]);
   await maria.goto(`/eventos/${eventId}`);
-  await expect(maria.getByText("Este evento ja terminou e nao recebe mais inscricoes.")).toBeVisible();
-  await expect(maria.locator("form").filter({ has: maria.getByRole("button", { name: /inscricao|espera/ }) })).toHaveCount(0);
+  await expect(maria.getByText("Este evento já terminou e não recebe mais inscrições.")).toBeVisible();
+  await expect(maria.locator("form").filter({ has: maria.getByRole("button", { name: /inscri|espera|participar/ }) })).toHaveCount(0);
 });
 
 test("visitante faz login e volta para o mesmo evento", async ({ browser }) => {
