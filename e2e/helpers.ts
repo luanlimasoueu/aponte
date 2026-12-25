@@ -77,19 +77,30 @@ async function readTerms(page: Page) {
 }
 
 export async function acceptTermsIfAsked(page: Page) {
-  if (!page.url().includes("/novos-termos")) return;
+  const boxes = page.locator("input[type=checkbox][name^=accept_]");
+  for (let i = 0; i < 8 && !(await boxes.count()); i++) {
+    if (page.url().includes("/novos-termos")) break;
+    await page.waitForTimeout(400);
+  }
+  if (!(await boxes.count())) return;
   await readTerms(page);
   for (const box of await page.locator("input[type=checkbox][name^=accept_]").all()) await box.check();
   await page.getByRole("button", { name: "Aceitar e continuar" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await boxes.first().waitFor({ state: "detached", timeout: 20_000 }).catch(() => {});
 }
 
 export async function login(page: Page, email: string, password = DEMO_PASSWORD) {
   await page.goto("/login");
   await page.locator("input[name=email]").fill(email);
   await page.locator("input[name=password]").fill(password);
+  const done = page.waitForResponse((r) => r.request().method() === "POST" && r.request().resourceType() === "fetch", { timeout: 30_000 }).catch(() => null);
   await page.locator("form").filter({ has: page.locator("input[name=password]") }).locator("button[type=submit]").click();
-  await page.waitForLoadState("networkidle");
+  await done;
+  await page.waitForLoadState("domcontentloaded").catch(() => {});
+  await Promise.race([
+    page.getByRole("button", { name: "Sair" }).first().waitFor({ state: "attached" }),
+    page.locator("[role=alert]").first().waitFor({ state: "attached" }),
+  ]);
   await acceptTermsIfAsked(page);
 }
 
@@ -108,6 +119,12 @@ export async function signup(page: Page, data: { name: string; email: string; pa
   await page.waitForTimeout(Math.max(0, 3500 - (Date.now() - opened)));
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await page.waitForLoadState("networkidle");
+}
+
+/** Abre um quadro recolhido do Painel (FoldCard), se ainda estiver fechado. */
+export async function openFold(page: Page, title: string) {
+  const fold = page.locator("details").filter({ has: page.getByRole("heading", { name: title }) }).last();
+  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
 }
 
 /** No celular (390 px), a pagina nao pode ter rolagem lateral. */

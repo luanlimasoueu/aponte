@@ -97,7 +97,7 @@ export async function saveDetailedProfile(formData: FormData) {
     if (!days.length || !periods.length) back(ret, "error", "Informe pelo menos um dia e um periodo de disponibilidade.");
   }
   await saveProfile(user.id, data);
-  const skills = user.role === "company" ? user.skills : csv([...(data.tools ?? []), ...(data.toolsOther ? [data.toolsOther] : [])]);
+  const skills = user.role === "company" ? str(formData, "skills", 300) : csv([...(data.tools ?? []), ...(data.toolsOther ? [data.toolsOther] : [])]);
   await getDb()
     .prepare("UPDATE users SET headline = ?, bio = ?, skills = ?, show_email = ? WHERE id = ?")
     .run(str(formData, "headline", 160), str(formData, "bio", 2000), skills, formData.get("show_email") === "on" ? 1 : 0, user.id);
@@ -563,6 +563,15 @@ export async function markNotificationsRead(formData: FormData) {
   const user = await requireUser();
   await getDb().prepare("UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL").run(user.id);
   back(safeReturn(str(formData, "return"), "/notificacoes"), "msg", "Notificacoes marcadas como lidas.");
+}
+
+/** Abre um aviso: marca so ele como lido e leva para a pagina dele. */
+export async function openNotification(formData: FormData) {
+  const user = await requireUser();
+  const id = Number(formData.get("id")) || 0;
+  const row = (await getDb().prepare("SELECT link FROM notifications WHERE id = ? AND user_id = ?").get(id, user.id)) as { link: string } | undefined;
+  if (row) await getDb().prepare("UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ? AND read_at IS NULL").run(id, user.id);
+  redirect(safeReturn(row?.link ?? "", "/notificacoes"));
 }
 
 // ---------------- Tarefas e entregas dos projetos ----------------

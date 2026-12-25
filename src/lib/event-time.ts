@@ -15,6 +15,11 @@ export function spTime(ms: number): string {
   return new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 }
 
+/** Agora no formato dos eventos ("AAAA-MM-DDTHH:MM", horario de Brasilia), para comparar com starts_at e ends_at. */
+export function eventNow(now = Date.now()): string {
+  return new Date(now - 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
 export function eventStarted(startsAt: string, now = Date.now()): boolean {
   return eventTimeMs(startsAt) <= now;
 }

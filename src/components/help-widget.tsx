@@ -9,11 +9,13 @@ export function HelpWidget({ loggedIn }: { loggedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const chat = useHelpChat();
   if (path.startsWith("/admin") || path === "/duvidas") return null;
+  // No celular, quem entrou tem a barra inferior; em conversas e no perfil o botao cobriria "Enviar" e "Salvar".
+  const place = !loggedIn ? "bottom-5" : `bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5${path === "/mensagens" || path === "/perfil" ? " max-md:hidden" : ""}`;
   return (
     <>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-          className="fixed bottom-5 right-5 z-40 cursor-pointer rounded-full bg-accent px-4 py-3 text-sm font-bold text-ink shadow-xl shadow-black/40 transition-colors hover:bg-accent-strong">
+          className={`fixed right-5 z-30 cursor-pointer rounded-full bg-accent px-4 py-3 text-sm font-bold text-ink shadow-xl shadow-black/40 transition-colors hover:bg-accent-strong ${place}`}>
           ? Tire sua dúvida
         </button>
       )}

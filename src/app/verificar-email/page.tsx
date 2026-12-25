@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { confirmEmail, disputeAccount } from "@/lib/actions";
@@ -38,7 +39,7 @@ export default async function VerificarEmailPage({ searchParams }: { searchParam
             <p className="mt-2 text-sm text-muted">Alguem criou a conta &quot;{target.name}&quot; na Ponte usando o seu e-mail. Se nao foi voce, desative a conta. Ninguem mais conseguira entrar nela e a administracao sera avisada.</p>
             <form action={disputeAccount} className="mt-4">
               <input type="hidden" name="token" value={sp.token} />
-              <button className="w-full rounded-md border border-red-400/40 bg-red-400/10 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-400/20">Nao fui eu. Desativar esta conta</button>
+              <SubmitButton className="w-full rounded-md border border-red-400/40 bg-red-400/10 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-400/20">Nao fui eu. Desativar esta conta</SubmitButton>
             </form>
             <p className="mt-3 text-xs text-muted">Foi voce, sim? <Link href={`/verificar-email?token=${sp.token}`} className="text-accent hover:underline">Confirmar meu e-mail</Link></p>
           </>
@@ -53,7 +54,7 @@ export default async function VerificarEmailPage({ searchParams }: { searchParam
             <p className="mt-2 text-sm text-muted">Ola, {target.name}! Clique no botao para confirmar que foi voce que criou esta conta.</p>
             <form action={confirmEmail} className="mt-4">
               <input type="hidden" name="token" value={sp.token} />
-              <button className={`${btnCls} w-full`}>Sim, fui eu. Confirmar meu e-mail</button>
+              <SubmitButton className={`${btnCls} w-full`}>Sim, fui eu. Confirmar meu e-mail</SubmitButton>
             </form>
             <p className="mt-3 text-xs text-muted">Nao foi voce? <Link href={`/verificar-email?token=${sp.token}&r=nao`} className="text-accent hover:underline">Desativar esta conta</Link></p>
           </>

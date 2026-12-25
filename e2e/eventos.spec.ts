@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { brt, expectFitsMobile, login, MAIN, sql, unique } from "./helpers";
+import { brt, expectFitsMobile, login, MAIN, sql, unique, openFold } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -19,6 +19,7 @@ function organizerRow(page: Page) {
 
 test("eventos: criar, inscrever, aprovar, check-in, check-out e Cheguei bem em casa", async ({ browser }) => {
   const carlos = await as(browser, "carlos@ponte.dev");
+  await openFold(carlos, "Criar evento");
   const form = carlos.locator("form").filter({ has: carlos.locator("input[name=starts_at]") });
   await form.locator("input[name=title]").fill(title);
   await form.locator("select[name=modality]").selectOption("in_person");

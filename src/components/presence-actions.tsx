@@ -2,7 +2,7 @@ import { CheckInButton } from "./check-in-button";
 import { CheckOutButton } from "./check-out-button";
 import { SafeHomeButton } from "./safe-home-button";
 import { confirmSafeHome, selfCheckInEvent, selfCheckOutEvent } from "@/lib/actions";
-import { checkInWindow, checkOutOpen, spTime } from "@/lib/event-time";
+import { checkInWindow, checkOutOpen, eventTimeMs, spTime } from "@/lib/event-time";
 import { safeHomeOpen } from "@/lib/retention";
 
 export type PresenceReg = {
@@ -35,6 +35,16 @@ function SafeHome({ r, returnTo }: { r: PresenceReg; returnTo: string }) {
   if (r.safe_home_at) return <p className="mt-2 text-xs text-emerald-300">✓ Chegada confirmada {at(r.safe_home_at)}</p>;
   if (!["in_person", "hybrid"].includes(r.modality) || !r.checked_in_at || !safeHomeOpen(r.ends_at)) return null;
   return <SafeHomeButton action={confirmSafeHome} registrationId={r.id} returnTo={returnTo} />;
+}
+
+const REMIND_SAFE_HOME_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** A inscricao espera uma acao agora: check-in aberto, check-out aberto ou chegada a confirmar (ate 3 dias depois do evento). */
+export function presencePending(r: PresenceReg, now = Date.now()): boolean {
+  if (r.event_status === "cancelled" || r.status !== "approved") return false;
+  if (!r.checked_in_at) return checkInWindow(r.starts_at, r.ends_at, now).state === "open";
+  if (!r.checked_out_at && checkOutOpen(r.ends_at, now)) return true;
+  return r.modality !== "online" && !r.safe_home_at && now - eventTimeMs(r.ends_at) < REMIND_SAFE_HOME_MS;
 }
 
 /** Check-in, check-out e "Cheguei bem em casa" da propria inscricao, no Painel e em Eventos participantes. */

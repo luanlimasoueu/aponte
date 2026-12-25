@@ -42,7 +42,7 @@ export function one(formData: FormData, key: string, allowed: readonly string[])
 }
 
 export function safeReturn(value: string, fallback: string): string {
-  return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  return /^\/(?![/\\])/.test(value) ? value : fallback;
 }
 
 export async function requireUser(): Promise<User> {

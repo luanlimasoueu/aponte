@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import { CERTIFICATE_THEMES, validCertificateTheme } from "@/lib/certificate-themes";
 import Link from "next/link";
@@ -67,7 +68,7 @@ export default async function EditarEventoPage({ params, searchParams }: {
           </select>
           <EventPricingFields price={priceInput(e.price_cents)} paymentUrl={e.payment_url} paymentInfo={e.payment_info} />
           <label className="flex items-center gap-2 text-xs text-muted"><input name="require_approval" type="checkbox" defaultChecked={!!e.require_approval} /> Aprovar inscricoes manualmente</label>
-          <button className={btnSecondaryCls}>Salvar alteracoes</button>
+          <SubmitButton className={btnSecondaryCls}>Salvar alteracoes</SubmitButton>
         </form>
       </Card>
     </div>

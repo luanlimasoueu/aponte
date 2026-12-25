@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { baseUrl, GOOGLE_AUTH_URL, googleRedirectUri } from "@/lib/oauth";
+import { safeReturn } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
   const requestUrl = new URL(req.url);
@@ -43,6 +44,12 @@ export async function GET(req: NextRequest) {
     maxAge: 600,
     secure: process.env.NODE_ENV === "production",
   });
+  const next = safeReturn(requestUrl.searchParams.get("next") ?? "", "");
+  if (next) {
+    store.set("g_next", next, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600, secure: process.env.NODE_ENV === "production" });
+  } else {
+    store.delete("g_next");
+  }
   const url = new URL(GOOGLE_AUTH_URL);
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", googleRedirectUri());

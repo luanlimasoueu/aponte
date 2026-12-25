@@ -1,8 +1,10 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { PASSWORD_HINT } from "@/lib/password-policy";
 import { registerAccount } from "@/lib/actions";
 import { SIGNUP_STARTED_FIELD, SIGNUP_TRAP_FIELD, signupStartedAt } from "@/lib/signup-guard";
 import { Card, Flash, btnCls, inputCls } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { TermsAccept } from "@/components/terms-accept";
 import { TermsText } from "@/components/terms-text";
 
@@ -21,8 +23,10 @@ export default async function SignupPage({
           <Flash params={sp} />
         </div>
         <p className="mb-4 text-sm text-muted">
-          Mentores, mentorados e empresas podem se cadastrar. A conta e liberada na hora;
-          depois, complete seu perfil para receber recomendacoes por compatibilidade.
+          Mentores, mentorados e empresas podem se cadastrar.{" "}
+          {process.env.REQUIRE_APPROVAL === "1"
+            ? "A administracao confere cada cadastro. Voce entra assim que o seu for aprovado."
+            : "A conta e liberada na hora; depois, complete seu perfil para receber recomendacoes por compatibilidade."}
         </p>
         <form action={registerAccount} className="space-y-3">
           <input type="hidden" name={SIGNUP_STARTED_FIELD} value={signupStartedAt()} />
@@ -55,15 +59,15 @@ export default async function SignupPage({
             <span>Email</span>
             <input name="email" type="email" required autoComplete="email" placeholder="email@exemplo.com" className={inputCls} />
           </label>
-          <label className="block space-y-1 text-sm">
-            <span>Senha</span>
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" aria-describedby="regra-senha" className={inputCls} />
+          <div className="space-y-1 text-sm">
+            <label htmlFor="senha" className="block">Senha</label>
+            <PasswordInput id="senha" name="password" autoComplete="new-password" minLength={8} describedBy="regra-senha" />
             <span id="regra-senha" className="text-xs text-muted">{PASSWORD_HINT}</span>
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span>Confirme a senha</span>
-            <input name="confirmation" type="password" required minLength={8} autoComplete="new-password" className={inputCls} />
-          </label>
+          </div>
+          <div className="space-y-1 text-sm">
+            <label htmlFor="confirmacao" className="block">Confirme a senha</label>
+            <PasswordInput id="confirmacao" name="confirmation" autoComplete="new-password" minLength={8} />
+          </div>
           <TermsAccept>
             <TermsText />
           </TermsAccept>
@@ -79,9 +83,9 @@ export default async function SignupPage({
             <input name="public_profile_consent" type="checkbox" required className="mt-0.5" />
             <span>Estou ciente de que meu nome, resumo profissional, bio, habilidades, rede e contribuicoes podem ficar visiveis publicamente na comunidade. Posso alterar essa visibilidade mais tarde no meu perfil.</span>
           </label>
-          <button className={`${btnCls} w-full`}>
+          <SubmitButton className={`${btnCls} w-full`}>
             Criar minha conta
-          </button>
+          </SubmitButton>
         </form>
         <p className="mt-4 text-center text-sm text-muted">
           Ja tem conta?{" "}

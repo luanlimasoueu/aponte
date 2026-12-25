@@ -1,9 +1,11 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import { PASSWORD_HINT } from "@/lib/password-policy";
 import { resetTokenUser } from "@/lib/reset-token";
 import Link from "next/link";
 import { resetPassword } from "@/lib/password-reset";
-import { Card, Flash, btnCls, inputCls } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
+import { Card, Flash, btnCls } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Nova senha — Ponte" };
 
@@ -21,16 +23,16 @@ export default async function RedefinirSenhaPage({ searchParams }: { searchParam
         ) : (
           <form action={resetPassword} className="space-y-3">
             <input type="hidden" name="token" value={sp.token} />
-            <label className="block space-y-1 text-sm">
-              <span>Nova senha</span>
-              <input name="password" type="password" required minLength={8} autoComplete="new-password" aria-describedby="regra-senha" className={inputCls} />
+            <div className="space-y-1 text-sm">
+              <label htmlFor="senha" className="block">Nova senha</label>
+              <PasswordInput id="senha" name="password" autoComplete="new-password" minLength={8} describedBy="regra-senha" />
               <span id="regra-senha" className="text-xs text-muted">{PASSWORD_HINT}</span>
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span>Confirme a nova senha</span>
-              <input name="confirmation" type="password" required minLength={8} autoComplete="new-password" className={inputCls} />
-            </label>
-            <button className={`${btnCls} w-full`}>Salvar nova senha</button>
+            </div>
+            <div className="space-y-1 text-sm">
+              <label htmlFor="confirmacao" className="block">Confirme a nova senha</label>
+              <PasswordInput id="confirmacao" name="confirmation" autoComplete="new-password" minLength={8} />
+            </div>
+            <SubmitButton className={`${btnCls} w-full`}>Salvar nova senha</SubmitButton>
           </form>
         )}
       </Card>

@@ -1,3 +1,4 @@
+import { FilterPanel } from "@/components/filter-panel";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
@@ -43,7 +44,7 @@ export default async function ProjetosPage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
-      <form key={JSON.stringify(filters)} method="GET" action="/projetos" className="mb-6 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1fr_repeat(4,160px)_auto]" aria-label="Filtros">
+      <div className="mb-6"><FilterPanel active={Object.values(filters).filter(Boolean).length}><form key={JSON.stringify(filters)} method="GET" action="/projetos" className="grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1fr_repeat(4,160px)_auto]" aria-label="Filtros">
         <label className="block space-y-1.5"><span className="text-sm font-medium">Buscar</span><input name="q" defaultValue={filters.q} className={inputCls} /></label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Tipo</span>
@@ -56,7 +57,7 @@ export default async function ProjetosPage({ searchParams }: { searchParams: Pro
         <SelectField label="Nivel" name="difficulty" options={DIFFICULTIES} value={filters.difficulty} placeholder="Todos" />
         <SelectField label="Modalidade" name="modality" options={MODALITIES} value={filters.modality} placeholder="Todas" />
         <div className="flex items-end gap-2"><button className={btnCls}>Filtrar</button><Link href="/projetos" className={btnSecondaryCls}>Limpar</Link></div>
-      </form>
+      </form></FilterPanel></div>
 
       {projects.length === 0 ? (
         <Empty>Nenhum projeto encontrado com estes filtros.</Empty>

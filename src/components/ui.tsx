@@ -70,6 +70,30 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
   );
 }
 
+/** Quadro recolhido: mostra so o titulo e abre o conteudo ao toque. Usado nos formularios do Painel. */
+export function FoldCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+        <h3 className="font-semibold">{title}</h3>
+        <svg width="16" height="16" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0 text-muted transition-transform group-open:rotate-180"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+      </summary>
+      <div className="px-5 pb-5">{children}</div>
+    </details>
+  );
+}
+
+/** Circulo com as iniciais do nome. E decorativo: o nome sempre aparece ao lado. */
+export function Avatar({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/);
+  const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""].map((w) => [...(w ?? "")][0] ?? "").join("");
+  return (
+    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full bg-accent/15 text-sm font-semibold uppercase text-accent">
+      {initials}
+    </span>
+  );
+}
+
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted">
@@ -82,6 +106,7 @@ export function Flash({ params }: { params: { msg?: string; error?: string } }) 
   if (!params.msg && !params.error) return null;
   return (
     <div
+      role={params.error ? "alert" : "status"}
       className={`mb-4 rounded-md border px-4 py-3 text-sm ${
         params.error
           ? "border-red-400/30 bg-red-400/10 text-red-300"
@@ -98,13 +123,13 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export const inputCls =
-  "w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
+  "touch-target w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
 
 export const btnCls =
-  "inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink hover:bg-accent-strong transition-colors cursor-pointer";
+  "touch-target inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink hover:bg-accent-strong transition-colors cursor-pointer";
 
 export const btnSecondaryCls =
-  "inline-flex items-center justify-center rounded-md border border-line bg-transparent px-4 py-2 text-sm font-medium text-fg hover:border-fg/40 hover:bg-raised transition-colors cursor-pointer";
+  "touch-target inline-flex items-center justify-center rounded-md border border-line bg-transparent px-4 py-2 text-sm font-medium text-fg hover:border-fg/40 hover:bg-raised transition-colors cursor-pointer";
 
 export function CheckGroup({
   legend, name, options, selected = [], hint, columns = 2,
@@ -125,7 +150,7 @@ export function CheckGroup({
         {options.map((o) => (
           <label
             key={o}
-            className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+            className="touch-target flex cursor-pointer items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
           >
             <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="accent-[#9db4ff]" />
             {o}
@@ -185,7 +210,7 @@ export function MatchMeter({ percent }: { percent: number }) {
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
   return (
-    <div className="py-10">
+    <div className="py-6 md:py-10">
       <Eyebrow>{eyebrow}</Eyebrow>
       <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
       {children && <div className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{children}</div>}

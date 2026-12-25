@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { adminLogin, brt, login, MAIN, sql, unique } from "./helpers";
+import { adminLogin, brt, login, MAIN, sql, unique, openFold } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -12,6 +12,7 @@ async function as(browser: Browser, email: string): Promise<Page> {
 test("eventos de mentorados: criar, convidar, aprovacao do admin e inscricao do convidado", async ({ browser }) => {
   const title = unique("Grupo de estudo E2E");
   const maria = await as(browser, "maria@email.com");
+  await openFold(maria, "Criar evento");
   const form = maria.locator("form").filter({ has: maria.locator("input[name=starts_at]") });
   await form.locator("input[name=title]").fill(title);
   await form.locator("select[name=category]").selectOption("Grupo de estudo");
@@ -67,6 +68,7 @@ test("eventos de mentorados: criar, convidar, aprovacao do admin e inscricao do 
 test("eventos de mentorados: recusa com motivo", async ({ browser }) => {
   const title = unique("Roda E2E");
   const maria = await as(browser, "maria@email.com");
+  await openFold(maria, "Criar evento");
   const form = maria.locator("form").filter({ has: maria.locator("input[name=starts_at]") });
   await form.locator("input[name=title]").fill(title);
   await form.locator("select[name=category]").selectOption("Roda de conversa");

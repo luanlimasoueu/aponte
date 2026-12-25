@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { Badge, ROLE_LABELS } from "./ui";
 import { cancelMentorshipMeeting, completeMentorshipMeeting, confirmMentorshipMeeting, rescheduleMentorshipMeeting, scheduleMentorshipMeeting } from "@/lib/actions";
@@ -23,15 +24,15 @@ export function MeetingItem({ m, userId, returnTo, showOpen = true }: { m: Meeti
       {state === "pending" && !canConfirmMeeting(m, userId) && <p className="mt-1 text-xs text-muted">Aguardando a resposta de {m.other_name}.</p>}
       {open && (
         <div className="mt-2 flex flex-wrap items-start gap-3 text-xs">
-          {canConfirmMeeting(m, userId) && <form action={confirmMentorshipMeeting}>{hidden}<button className="rounded-md bg-emerald-500 px-3 py-1.5 font-semibold text-ink hover:bg-emerald-400">Aceitar</button></form>}
-          {meetingStarted(m.scheduled_at) && <form action={completeMentorshipMeeting}>{hidden}<button className="rounded-md bg-cyan-500 px-3 py-1.5 font-semibold text-ink hover:bg-cyan-400">Marcar como concluido</button></form>}
+          {canConfirmMeeting(m, userId) && <form action={confirmMentorshipMeeting}>{hidden}<SubmitButton className="rounded-md bg-emerald-500 px-3 py-1.5 font-semibold text-ink hover:bg-emerald-400">Aceitar</SubmitButton></form>}
+          {meetingStarted(m.scheduled_at) && <form action={completeMentorshipMeeting}>{hidden}<SubmitButton className="rounded-md bg-cyan-500 px-3 py-1.5 font-semibold text-ink hover:bg-cyan-400">Marcar como concluido</SubmitButton></form>}
           <details>
             <summary className="cursor-pointer py-1.5 text-accent">Reagendar</summary>
             <form action={rescheduleMentorshipMeeting} className="mt-2 flex flex-wrap items-center gap-2">
               {hidden}
               <input name="scheduled_at" type="datetime-local" required defaultValue={m.scheduled_at.slice(0, 16)} className={field} />
               <input name="duration_minutes" type="number" min="15" max="480" defaultValue={m.duration_minutes} className={`${field} w-20`} />
-              <button className="rounded-md border border-line px-3 py-1 hover:bg-raised">Salvar nova data</button>
+              <SubmitButton className="rounded-md border border-line px-3 py-1 hover:bg-raised">Salvar nova data</SubmitButton>
             </form>
           </details>
           <details>
@@ -40,7 +41,7 @@ export function MeetingItem({ m, userId, returnTo, showOpen = true }: { m: Meeti
               {hidden}
               <p className="text-muted">O encontro fica no historico como cancelado, e {m.other_name} recebe um aviso.</p>
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" name="confirm" value="1" required /> Confirmo que quero cancelar este encontro.</label>
-              <button className="rounded-md bg-red-500 px-3 py-1.5 font-semibold text-white hover:bg-red-600">Cancelar encontro</button>
+              <SubmitButton className="rounded-md bg-red-500 px-3 py-1.5 font-semibold text-white hover:bg-red-600">Cancelar encontro</SubmitButton>
             </form>
           </details>
         </div>
@@ -62,7 +63,7 @@ export function PersonMeetings({ meetings, kind, linkId, userId, returnTo }: { m
           <input type="hidden" name="kind" value={kind} /><input type="hidden" name="link_id" value={linkId} /><input type="hidden" name="return" value={returnTo} />
           <input name="scheduled_at" type="datetime-local" required className={field} />
           <input name="duration_minutes" type="number" min="15" max="480" defaultValue="60" className={`${field} w-20`} />
-          <button className="rounded-md bg-accent px-3 py-1 font-semibold text-ink hover:opacity-90">Solicitar</button>
+          <SubmitButton className="rounded-md bg-accent px-3 py-1 font-semibold text-ink hover:opacity-90">Solicitar</SubmitButton>
         </form>
       </details>
     </div>

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canSeeEmail, getDb, getProfile, getUser } from "@/lib/db";
@@ -11,7 +12,7 @@ import { ReportForm } from "@/components/report-form";
 import { AttachmentList } from "@/components/attachments";
 import { canSeeResume, listAttachments } from "@/lib/attachments";
 import { MESSAGE_MAX, canMessageDirect, conversationBetween } from "@/lib/messages";
-import { Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -110,17 +111,17 @@ export default async function PessoaPage({
   const contactDeclined = conversation?.status === "declined" && conversation.requested_by === viewer?.id && !direct;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-8">
       <Flash params={sp} />
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
+          <div className="flex min-w-0 gap-3"><Avatar name={profile.name} /><div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-2xl font-bold">{profile.name}</h1>
               <Badge kind={profile.role} />
             </div>
             <p className="mt-1 text-muted">{profile.headline}</p>
-          </div>
+          </div></div>
           {viewer?.role === "mentee" &&
             isMentorSide &&
             (myLink?.status === "active" ? (
@@ -131,7 +132,7 @@ export default async function PessoaPage({
               <form action={requestMentorship}>
                 <input type="hidden" name="mentor_id" value={profile.id} />
                 <input type="hidden" name="return" value={ret} />
-                <button className={btnCls}>Solicitar mentoria</button>
+                <SubmitButton className={btnCls}>Solicitar mentoria</SubmitButton>
               </form>
             ))}
           {companyCanInvite &&
@@ -144,7 +145,7 @@ export default async function PessoaPage({
                 <input type="hidden" name="member_id" value={profile.id} />
                 <input type="hidden" name="return" value={ret} />
                 <textarea name="message" rows={2} maxLength={1000} placeholder="Mensagem para a pessoa (opcional)" aria-label="Mensagem do convite" className={inputCls} />
-                <button className={`${btnCls} w-full`}>Convidar para a rede da empresa</button>
+                <SubmitButton className={`${btnCls} w-full`}>Convidar para a rede da empresa</SubmitButton>
               </form>
             ))}
         </div>
@@ -164,7 +165,7 @@ export default async function PessoaPage({
             <form action={blockUser}>
               <input type="hidden" name="user_id" value={profile.id} />
               <input type="hidden" name="return" value={ret} />
-              <button name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</button>
+              <SubmitButton name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</SubmitButton>
             </form>
             <ReportForm type="user" id={profile.id} ret={ret} />
           </div>
@@ -186,7 +187,7 @@ export default async function PessoaPage({
                   <p className="text-xs text-muted">
                     {direct ? "A mensagem fica em Mensagens. O seu e-mail nao aparece." : "A pessoa recebe o pedido com esta mensagem e decide se aceita conversar. O seu e-mail nao aparece."}
                   </p>
-                  <button className={btnCls}>{direct ? "Enviar mensagem" : "Enviar pedido de contato"}</button>
+                  <SubmitButton className={btnCls}>{direct ? "Enviar mensagem" : "Enviar pedido de contato"}</SubmitButton>
                 </form>
               </details>
             )}
@@ -240,7 +241,7 @@ export default async function PessoaPage({
                       <form action={toggleEndorsement}>
                         <input type="hidden" name="contribution_id" value={c.id} />
                         <input type="hidden" name="return" value={ret} />
-                        <button
+                        <SubmitButton
                           className={`rounded-lg px-3 py-1 text-xs font-medium cursor-pointer ${
                             c.endorsedByMe
                               ? "border border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20"
@@ -248,7 +249,7 @@ export default async function PessoaPage({
                           }`}
                         >
                           {c.endorsedByMe ? "✓ Recomendado" : "Recomendar"}
-                        </button>
+                        </SubmitButton>
                       </form>
                     )}
                   </div>

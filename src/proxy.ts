@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
     const path = request.nextUrl.pathname;
     if (token && (request.method === "GET" || request.method === "HEAD") && !REACCEPT_FREE.test(path) && !/\.\w+$/.test(path)) {
       try {
-        if (await sessionNeedsReaccept(hashToken(token))) return NextResponse.redirect(new URL("/novos-termos", request.url));
+        if (await sessionNeedsReaccept(hashToken(token))) return NextResponse.redirect(new URL(`/novos-termos?next=${encodeURIComponent(path + request.nextUrl.search)}`, request.url));
       } catch {
         /* sem banco, a pagina segue e o servidor confere de novo nas acoes */
       }

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
@@ -47,7 +48,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               <input type="hidden" name="id" value={targetId} />
               <input type="hidden" name="return" value="/minha-rede" />
               <p>A mentoria chegou ao fim? Voce pode conclui-la em vez de remover: o historico fica guardado e conta no impacto de voces.</p>
-              <button className={`${btnSecondaryCls} mt-2`}>Concluir mentoria</button>
+              <SubmitButton className={`${btnSecondaryCls} mt-2`}>Concluir mentoria</SubmitButton>
             </form>
           )}
           {ending && <p className="mb-4 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm">Antes de remover a conexao, quer avaliar a mentoria? Voce tambem pode remover sem avaliar.</p>}
@@ -80,13 +81,13 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               <label className="mt-2 flex items-center gap-2"><input type="checkbox" name="sensitive" />Enviar um relato sensivel</label>
               <textarea name="sensitive_text" rows={4} maxLength={REVIEW_COMMENT_MAX} aria-label="Relato sensivel" placeholder="Descreva o que aconteceu" className={`${inputCls} mt-2`} />
             </details>
-            <button className={btnCls}>{ending ? "Enviar avaliacao e remover conexao" : current ? "Salvar alteracao" : "Enviar avaliacao"}</button>
+            <SubmitButton className={btnCls}>{ending ? "Enviar avaliacao e remover conexao" : current ? "Salvar alteracao" : "Enviar avaliacao"}</SubmitButton>
           </form>
           {ending && (
             <form action={removeMentorship} className="mt-4 border-t border-line pt-4">
               <input type="hidden" name="id" value={targetId} />
               <input type="hidden" name="skip_review" value="1" />
-              <button className={btnSecondaryCls}>Remover sem avaliar</button>
+              <SubmitButton className={btnSecondaryCls}>Remover sem avaliar</SubmitButton>
             </form>
           )}
         </Card>

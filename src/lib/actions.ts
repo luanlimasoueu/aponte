@@ -291,7 +291,7 @@ export async function login(formData: FormData) {
   }
   await createSession(user!.id);
   if (user!.must_change_password) redirect("/primeiro-acesso");
-  if ((await pendingLegalDocs(user!.id)).length) redirect("/novos-termos");
+  if ((await pendingLegalDocs(user!.id)).length) redirect(next ? `/novos-termos?next=${encodeURIComponent(next)}` : "/novos-termos");
   redirect(next || "/dashboard");
 }
 
@@ -431,16 +431,17 @@ export async function changeInitialPassword(formData: FormData) {
 
 export async function acceptLegalUpdates(formData: FormData) {
   const user = await me(true);
+  const next = safeReturn(str(formData, "next").split("#")[0], "/dashboard");
   const pending = await pendingLegalDocs(user.id);
-  if (!pending.length) redirect("/dashboard");
+  if (!pending.length) redirect(next);
   if (pending.some((doc) => formData.get(`accept_${doc}`) !== "on")) {
-    back("/novos-termos", "error", "Leia ate o fim e aceite cada documento atualizado para continuar.");
+    back(`/novos-termos?next=${encodeURIComponent(next)}`, "error", "Leia ate o fim e aceite cada documento atualizado para continuar.");
   }
   await recordLegalAcceptance(user.id, "reaceite", pending);
   if (pending.includes("terms")) await getDb().prepare("UPDATE users SET employment_terms_accepted_at = datetime('now') WHERE id = ?").run(user.id);
   if (pending.includes("conduct")) await getDb().prepare("UPDATE users SET code_of_conduct_accepted_at = datetime('now') WHERE id = ?").run(user.id);
   await audit(user.id, "legal.reaccepted", "user", user.id);
-  back("/dashboard", "msg", "Obrigado! Seu aceite dos documentos atualizados foi registrado.");
+  back(next, "msg", "Obrigado! Seu aceite dos documentos atualizados foi registrado.");
 }
 
 export async function logout() {
@@ -480,17 +481,16 @@ export async function deleteAccount(formData: FormData) {
   redirect(`/login?msg=${encodeURIComponent("Sua conta e seus dados foram excluidos.")}`);
 }
 
-export async function updateProfile(formData: FormData) {
+export async function updateProfilePrivacy(formData: FormData) {
   const user = await me();
   const publicProfile = formData.get("public_profile_consent") === "on";
   const image = formData.get("image_consent") === "on";
   await getDb()
-    .prepare(`UPDATE users SET headline = ?, bio = ?, skills = ?,
+    .prepare(`UPDATE users SET
       public_profile_consent = ?, public_profile_consent_at = CASE WHEN ? = 1 THEN COALESCE(public_profile_consent_at, datetime('now')) ELSE NULL END,
       image_consent = ?
       WHERE id = ?`)
     .run(
-      str(formData, "headline"), str(formData, "bio"), str(formData, "skills"),
       publicProfile ? 1 : 0,
       publicProfile ? 1 : 0,
       image ? 1 : 0,
@@ -500,8 +500,7 @@ export async function updateProfile(formData: FormData) {
     ["public_profile", !!user.public_profile_consent, publicProfile],
     ["image", !!user.image_consent, image],
   ], "perfil");
-  await alertAdmin(`Cadastro atualizado: ${user.name} (${ROLE_PT[user.role] ?? user.role})`);
-  back("/dashboard", "msg", "Perfil atualizado.");
+  back("/perfil", "msg", "Permissoes do perfil salvas.");
 }
 
 export async function requestMentorship(formData: FormData) {
@@ -1061,8 +1060,9 @@ export async function requestEventAccess(formData: FormData) {
   const db = getDb();
   const event = await db
     .prepare("SELECT * FROM events WHERE id = ? AND status = 'published'")
-    .get(eventId) as { id: number; owner_id: number; capacity: number | null; require_approval: number; price_cents: number } | undefined;
+    .get(eventId) as { id: number; owner_id: number; capacity: number | null; require_approval: number; price_cents: number; ends_at: string } | undefined;
   if (!event) back(ret, "error", "Evento nao encontrado ou indisponivel.");
+  if (eventEnded(event!.ends_at)) back(ret, "error", "Este evento ja terminou e nao recebe mais inscricoes.");
   if (event!.owner_id === user.id) back(ret, "error", "Voce nao pode se inscrever no proprio evento.");
   if (formData.get("lgpd") !== "on") {
     back(ret, "error", "Para se inscrever, confirme que leu o aviso de privacidade do evento.");

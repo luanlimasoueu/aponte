@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
@@ -62,7 +63,7 @@ export default async function MeusDadosPage({ searchParams }: { searchParams: Pr
           <Field label="Nome">
             <input name="name" required minLength={2} maxLength={120} defaultValue={user.name} className={inputCls} />
           </Field>
-          <button className={btnSecondaryCls}>Salvar nome</button>
+          <SubmitButton className={btnSecondaryCls}>Salvar nome</SubmitButton>
         </form>
         <form action={requestEmailChange} data-no-keep className="mt-6 space-y-3 border-t border-line pt-5">
           <p className="text-sm text-muted">
@@ -75,7 +76,7 @@ export default async function MeusDadosPage({ searchParams }: { searchParams: Pr
           <Field label="Digite sua senha para confirmar">
             <input name="password" type="password" required autoComplete="current-password" className={inputCls} />
           </Field>
-          <button className={btnSecondaryCls}>Enviar link de confirmacao</button>
+          <SubmitButton className={btnSecondaryCls}>Enviar link de confirmacao</SubmitButton>
         </form>
       </Card>
 
@@ -99,7 +100,7 @@ export default async function MeusDadosPage({ searchParams }: { searchParams: Pr
             <input name="news" type="checkbox" defaultChecked={Boolean(user.news_consent)} className="mt-1" />
             <span><span className="font-medium text-fg">Novidades da Ponte</span>: eventos novos e oportunidades. Opcional.</span>
           </label>
-          <button className={btnSecondaryCls}>Salvar preferencias</button>
+          <SubmitButton className={btnSecondaryCls}>Salvar preferencias</SubmitButton>
         </form>
       </Card>
 
@@ -114,7 +115,7 @@ export default async function MeusDadosPage({ searchParams }: { searchParams: Pr
                 <form action={blockUser}>
                   <input type="hidden" name="user_id" value={b.id} />
                   <input type="hidden" name="return" value="/meus-dados" />
-                  <button name="decision" value="unblock" className={btnSecondaryCls}>Desbloquear</button>
+                  <SubmitButton name="decision" value="unblock" className={btnSecondaryCls}>Desbloquear</SubmitButton>
                 </form>
               </li>
             ))}
@@ -135,7 +136,7 @@ export default async function MeusDadosPage({ searchParams }: { searchParams: Pr
           <Field label="Descreva o pedido" hint="Obrigatorio para correcao e outro pedido.">
             <textarea name="message" rows={3} maxLength={2000} className={inputCls} />
           </Field>
-          <button className={btnSecondaryCls}>Enviar pedido</button>
+          <SubmitButton className={btnSecondaryCls}>Enviar pedido</SubmitButton>
         </form>
         {requests.length > 0 && (
           <div className="mt-6 space-y-3 border-t border-line pt-5">

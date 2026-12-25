@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge, Eyebrow } from "@/components/ui";
 import { getDb, type PlatformEvent } from "@/lib/db";
+import { eventNow } from "@/lib/event-time";
 
 export const dynamic = "force-dynamic";
 
@@ -24,29 +25,8 @@ const PATHS = [
 
 const MODALITY_LABEL: Record<string, string> = { online: "Online", in_person: "Presencial", hybrid: "Hibrido" };
 
-const AUDIENCES = [
-  {
-    title: "Para quem esta comecando",
-    description:
-      "Monte sua rede com varios mentores, participe de projetos open source e eventos, e mostre suas contribuicoes em um perfil publico que fala por voce no mercado.",
-    href: "/sou-mentorado",
-    link: "Criar perfil de mentorado",
-  },
-  {
-    title: "Para mentores",
-    description:
-      "Compartilhe sua experiencia, monte sua rede de mentorados e recomende as contribuicoes deles. Colabore tambem em projetos e eventos de outros especialistas.",
-    href: "/sou-mentor",
-    link: "Quero ser mentor",
-  },
-  {
-    title: "Para empresas",
-    description:
-      "Atue como mentora e forme talentos do seu jeito, publique vagas e encontre profissionais juniores com contribuicoes reais — avaliadas por mentores.",
-    href: "/sou-empresa",
-    link: "Area para empresas",
-  },
-];
+// Numeros abaixo disso nao aparecem: um contador quase zerado passa a impressao de site vazio.
+const MIN_STAT = 10;
 
 const STEPS = [
   {
@@ -126,25 +106,25 @@ export default async function Home() {
   const db = getDb();
   const events = await db
     .prepare("SELECT * FROM events WHERE status = 'published' AND ends_at >= ? ORDER BY starts_at LIMIT 3")
-    .all(new Date().toISOString().slice(0, 16)) as unknown as PlatformEvent[];
+    .all(eventNow()) as unknown as PlatformEvent[];
   const count = async (sql: string) => ((await db.prepare(sql).get()) as { n: number }).n;
   const stats = [
     { value: await count("SELECT COUNT(*) AS n FROM users WHERE role = 'mentor' AND account_status = 'active'"), label: "mentores ativos" },
     { value: await count("SELECT COUNT(*) AS n FROM users WHERE role = 'mentee' AND account_status = 'active'"), label: "mentorados" },
     { value: await count("SELECT COUNT(*) AS n FROM mentorships WHERE status = 'active'"), label: "mentorias em andamento" },
     { value: await count("SELECT COUNT(*) AS n FROM projects WHERE visibility IN ('public','invite') AND status NOT IN ('rascunho','arquivado')"), label: "projetos abertos a comunidade" },
-  ];
+  ].filter((s) => Number(s.value) >= MIN_STAT);
   return (
     <div>
       {/* Hero */}
       <section className="grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
           <Eyebrow>Comunidade aberta de mentoria</Eyebrow>
-          <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl xl:text-7xl">
-            A ponte entre quem
-            <br />
-            ja trilhou o caminho
-            <br />e <span className="text-accent">quem esta comecando</span>
+          <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl xl:text-7xl">
+            A ponte entre quem{" "}
+            <br className="hidden sm:block" />
+            ja trilhou o caminho{" "}
+            <br className="hidden sm:block" />e <span className="text-accent">quem esta comecando</span>
           </h1>
           <p className="mt-7 max-w-md text-lg leading-relaxed text-muted">
             Comunidade aberta que conecta profissionais experientes a pessoas em
@@ -196,39 +176,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 01 — Quem participa */}
-      <section className="border-t border-line py-20">
-        <div className="grid gap-12 lg:grid-cols-[200px_1fr]">
-          <div>
-            <span className="font-mono text-xs text-muted">01</span>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight">Quem participa</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              Tres papeis, uma mesma rede.
-            </p>
-          </div>
-          <div className="grid gap-x-10 gap-y-12 sm:grid-cols-3">
-            {AUDIENCES.map((a, i) => (
-              <div
-                key={a.title}
-                className="group border-t border-line pt-6 transition-colors duration-300 hover:border-accent"
-              >
-                <span className="font-mono text-xs text-muted">0{i + 1}</span>
-                <h3 className="mt-4 font-semibold">{a.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{a.description}</p>
-                <Link
-                  href={a.href}
-                  className="mt-5 inline-flex items-center gap-1.5 text-sm text-accent transition-transform duration-300 group-hover:translate-x-0.5"
-                >
-                  {a.link}
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 02 — Como funciona */}
+      {/* 01 — Como funciona */}
       <section className="border-t border-line py-20">
         <div className="grid gap-12 lg:grid-cols-[200px_1fr]">
           <div className="order-2 grid gap-x-10 gap-y-12 sm:grid-cols-3">
@@ -244,7 +192,7 @@ export default async function Home() {
             ))}
           </div>
           <div className="order-1">
-            <span className="font-mono text-xs text-muted">02</span>
+            <span className="font-mono text-xs text-muted">01</span>
             <h2 className="mt-3 text-3xl font-bold tracking-tight">Como funciona</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted lg:max-w-[200px]">
               Um processo simples, do perfil a evidencia publica.
@@ -253,11 +201,11 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 03 — Eventos e impacto */}
+      {/* 02 — Eventos e impacto */}
       <section className="border-t border-line py-20">
         <div className="grid gap-12 lg:grid-cols-[200px_1fr]">
           <div>
-            <span className="font-mono text-xs text-muted">03</span>
+            <span className="font-mono text-xs text-muted">02</span>
             <h2 className="mt-3 text-3xl font-bold tracking-tight">Proximos eventos</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted">Abertos a todos os perfis, online e presenciais.</p>
             <Link href="/eventos" className="mt-5 inline-flex items-center gap-1.5 text-sm text-accent">
@@ -286,14 +234,14 @@ export default async function Home() {
                 ))}
               </ul>
             )}
-            <dl className="grid grid-cols-2 gap-6 border-t border-line pt-8 sm:grid-cols-4">
+            {stats.length > 0 && <dl className="grid grid-cols-2 gap-6 border-t border-line pt-8 sm:grid-cols-4">
               {stats.map((s) => (
                 <div key={s.label}>
                   <dt className="text-xs text-muted">{s.label}</dt>
                   <dd className="mt-1 text-3xl font-bold tabular-nums">{s.value}</dd>
                 </div>
               ))}
-            </dl>
+            </dl>}
           </div>
         </div>
       </section>

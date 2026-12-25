@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -87,8 +88,8 @@ export default async function MeusEventosPage({ searchParams }: { searchParams: 
                                 <form action={reviewEventRegistration} className="flex gap-3">
                                   <input type="hidden" name="registration_id" value={r.id} />
                                   <input type="hidden" name="return" value="/meus-eventos" />
-                                  <button name="decision" value="approve" className="text-emerald-300 hover:underline">Aprovar</button>
-                                  <button name="decision" value="decline" className="text-red-300 hover:underline">Recusar</button>
+                                  <SubmitButton name="decision" value="approve" className="text-emerald-300 hover:underline">Aprovar</SubmitButton>
+                                  <SubmitButton name="decision" value="decline" className="text-red-300 hover:underline">Recusar</SubmitButton>
                                 </form>
                               )}</td>
                             </tr>

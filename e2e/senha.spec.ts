@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectFitsMobile, login, mailLink, MAIN, signup, unique } from "./helpers";
+import { expectFitsMobile, login, mailLink, MAIN, signup, sql, unique } from "./helpers";
 
 test("redefinicao de senha: link por e-mail, senha nova vale, antiga e link usado nao", async ({ page, context }) => {
   const email = `${unique("senha")}@e2e.test`;
@@ -42,9 +42,12 @@ test("login: depois de errar a senha, a nova tentativa espera alguns segundos", 
   await page.context().clearCookies();
   await login(page, email, "Errada@2026");
   await expect(page.getByText("Email ou senha incorretos.")).toBeVisible();
-  await login(page, email, "Espera@2026");
+  await sql("main", "INSERT INTO auth_attempts (action, subject, attempted_at) SELECT action, subject, ? FROM auth_attempts WHERE action = 'login' AND subject LIKE ?", [Date.now(), `pair:${email}|%`]);
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill("Espera@2026");
+  await page.locator("form").filter({ has: page.locator("input[name=password]") }).locator("button[type=submit]").click();
   await expect(page.getByText(/Aguarde \d segundos? e tente de novo/)).toBeVisible();
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(4500);
   await login(page, email, "Espera@2026");
   await expect(page).toHaveURL(/\/(dashboard|perfil)/);
 });

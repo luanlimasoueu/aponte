@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { externalHref } from "@/lib/url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -72,7 +73,7 @@ export default async function TarefasPage({ params, searchParams }: { params: Pr
                     </select>
                   )}
                   <input name="function" defaultValue={m.fn} maxLength={FUNCTION_MAX} placeholder="Funcao (ex.: Front-end)" aria-label={`Funcao de ${m.name}`} className={`${inputCls} w-40 py-1 text-xs`} />
-                  <button className="text-xs text-accent hover:underline">Salvar</button>
+                  <SubmitButton className="text-xs text-accent hover:underline">Salvar</SubmitButton>
                 </form>
               )}
             </li>
@@ -96,7 +97,7 @@ export default async function TarefasPage({ params, searchParams }: { params: Pr
               ) : <p className="self-center text-xs text-muted">Responsavel: voce</p>}
               <input name="due_on" type="date" aria-label="Prazo (opcional)" className={inputCls} />
             </div>
-            <button className={btnSecondaryCls}>Criar tarefa</button>
+            <SubmitButton className={btnSecondaryCls}>Criar tarefa</SubmitButton>
           </form>
         </Card>
       )}
@@ -136,11 +137,11 @@ export default async function TarefasPage({ params, searchParams }: { params: Pr
                               <option value="">Sem responsavel</option>
                               {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                             </select>
-                            <button className="text-xs text-accent hover:underline">Distribuir</button>
+                            <SubmitButton className="text-xs text-accent hover:underline">Distribuir</SubmitButton>
                           </form>
                         )}
                         {canDeleteTask(me, t) && (
-                          <form action={deleteProjectTask}>{hidden({ task_id: t.id })}<button className="text-xs text-muted hover:text-red-300">Excluir tarefa</button></form>
+                          <form action={deleteProjectTask}>{hidden({ task_id: t.id })}<SubmitButton className="text-xs text-muted hover:text-red-300">Excluir tarefa</SubmitButton></form>
                         )}
                       </div>
                       {ds.length > 0 && (
@@ -163,8 +164,8 @@ export default async function TarefasPage({ params, searchParams }: { params: Pr
                                 <form action={reviewProjectDelivery} className="mt-2 space-y-2">{hidden({ delivery_id: d.id })}
                                   <textarea name="comment" rows={2} maxLength={TASK_TEXT_MAX} placeholder="Comentario (obrigatorio para pedir ajustes)" aria-label="Comentario da revisao" className={inputCls} />
                                   <div className="flex gap-2">
-                                    <button name="decision" value="approved" className={btnCls}>Aprovar</button>
-                                    <button name="decision" value="changes" className={btnSecondaryCls}>Pedir ajustes</button>
+                                    <SubmitButton name="decision" value="approved" className={btnCls}>Aprovar</SubmitButton>
+                                    <SubmitButton name="decision" value="changes" className={btnSecondaryCls}>Pedir ajustes</SubmitButton>
                                   </div>
                                 </form>
                               )}
@@ -185,7 +186,7 @@ export default async function TarefasPage({ params, searchParams }: { params: Pr
                               </select>
                             )}
                             <p className="text-xs text-muted">Para entregar um arquivo, anexe-o antes em Arquivos do projeto, na pagina do projeto.</p>
-                            <button className={btnSecondaryCls}>Enviar entrega</button>
+                            <SubmitButton className={btnSecondaryCls}>Enviar entrega</SubmitButton>
                           </form>
                         </details>
                       )}

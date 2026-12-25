@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { deleteEvent } from "@/lib/actions";
 
 /** Cancelamento de evento com historico: o evento e as inscricoes ficam guardados. */
@@ -12,7 +13,7 @@ export function CancelEvent({ eventId, returnTo, className = "" }: { eventId: nu
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" name="confirm" value="1" required /> Confirmo que quero cancelar este evento.
         </label>
-        <button className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Cancelar evento</button>
+        <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Cancelar evento</SubmitButton>
       </form>
     </details>
   );

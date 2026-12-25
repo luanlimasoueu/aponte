@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { externalHref } from "@/lib/url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default async function ProjetoPage({
       <div className="mx-auto max-w-lg py-16 text-center">
         <h1 className="text-2xl font-bold">Projeto so para cadastrados</h1>
         <p className="mt-2 text-muted">Entre para ver este projeto.</p>
-        <Link href="/login" className={`${btnCls} mt-6`}>Entrar</Link>
+        <Link href={`/login?next=/projetos/${Number(id)}`} className={`${btnCls} mt-6`}>Entrar</Link>
       </div>
     );
   }
@@ -128,7 +129,7 @@ export default async function ProjetoPage({
               {feedback.length === 0 && <Empty>Nenhum comentario ainda.</Empty>}
               {feedback.map((f) => (
                 <li key={f.id} className="rounded-md border border-line p-3">
-                  <p className="text-xs text-muted">{f.name} · {ROLE_LABELS[f.role]} · {new Date(f.created_at + "Z").toLocaleDateString("pt-BR")}</p>
+                  <p className="text-xs text-muted">{f.name} · {ROLE_LABELS[f.role]} · {new Date(f.created_at + "Z").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
                   <p className="mt-1 text-sm">{f.body}</p>
                 </li>
               ))}
@@ -136,7 +137,7 @@ export default async function ProjetoPage({
             <form action={addProjectFeedback} className="mt-3 space-y-2">
               <input type="hidden" name="project_id" value={p.id} />
               <label className="block space-y-1 text-sm"><span>Novo comentario</span><textarea name="body" required rows={3} className={inputCls} /></label>
-              <button className={btnSecondaryCls}>Publicar comentario</button>
+              <SubmitButton className={btnSecondaryCls}>Publicar comentario</SubmitButton>
             </form>
           </section>
         )}
@@ -169,11 +170,11 @@ export default async function ProjetoPage({
                 <Link href="/meus-projetos" className={`${btnCls} w-full`}>Responder convite</Link>
               </div>
             ) : !user ? (
-              <Link href="/login" className={`${btnCls} w-full`}>{vis === "open" ? "Entre para contribuir" : "Entre para participar"}</Link>
+              <Link href={`/login?next=/projetos/${p.id}`} className={`${btnCls} w-full`}>{vis === "open" ? "Entre para contribuir" : "Entre para participar"}</Link>
             ) : myApplication && myApplication.status !== "cancelled" && myApplication.status !== "rejected" ? (
               <div className="space-y-3">
                 <Badge kind={myApplication.status === "accepted" ? "active" : "requested"} label={myApplication.status === "accepted" ? "Voce participa deste projeto" : "Candidatura enviada"} />
-                <form action={cancelApplication}><input type="hidden" name="project_id" value={p.id} /><button className={`${btnSecondaryCls} w-full`}>Cancelar participacao</button></form>
+                <form action={cancelApplication}><input type="hidden" name="project_id" value={p.id} /><SubmitButton className={`${btnSecondaryCls} w-full`}>Cancelar participacao</SubmitButton></form>
               </div>
             ) : myApplication?.status === "rejected" ? (
               <p className="text-sm text-muted">Sua candidatura nao foi aceita desta vez.</p>
@@ -186,7 +187,7 @@ export default async function ProjetoPage({
                 <input type="hidden" name="project_id" value={p.id} />
                 {vis === "open" && <p className="text-xs text-muted">Contribuicao livre: voce entra na hora e o responsavel e avisado.</p>}
                 <label className="block space-y-1 text-sm"><span>{vis === "open" ? "O que voce pretende fazer? (opcional)" : "Por que voce quer participar? (opcional)"}</span><textarea name="message" rows={3} maxLength={1000} className={inputCls} /></label>
-                <button className={`${btnCls} w-full`}>{vis === "open" ? "Contribuir" : "Candidatar-se"}</button>
+                <SubmitButton className={`${btnCls} w-full`}>{vis === "open" ? "Contribuir" : "Candidatar-se"}</SubmitButton>
               </form>
             )}
           </Card>
@@ -201,7 +202,7 @@ export default async function ProjetoPage({
               <select id="status" name="status" defaultValue={p.status} className={inputCls}>
                 {Object.entries(PROJECT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
-              <button className={btnSecondaryCls}>Salvar</button>
+              <SubmitButton className={btnSecondaryCls}>Salvar</SubmitButton>
             </form>
             <form action={updateProjectVisibility} className="flex gap-2">
               <input type="hidden" name="project_id" value={p.id} />
@@ -209,7 +210,7 @@ export default async function ProjetoPage({
               <select id="visibility" name="visibility" defaultValue={vis} className={inputCls}>
                 {Object.entries(PROJECT_VISIBILITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
-              <button className={btnSecondaryCls}>Salvar</button>
+              <SubmitButton className={btnSecondaryCls}>Salvar</SubmitButton>
             </form>
             <p className="text-xs text-muted">{PROJECT_VISIBILITY[vis].help}</p>
             <Link href={`/talentos?projeto=${p.id}`} className="block text-sm text-accent hover:underline">Buscar mentorados compativeis →</Link>
@@ -229,7 +230,7 @@ export default async function ProjetoPage({
                   <span>{m.name} <Badge kind="active" label="Ajudando" /></span>
                   <form action={revokeProjectAccess}>
                     <input type="hidden" name="project_id" value={p.id} /><input type="hidden" name="mentor_id" value={m.id} />
-                    <button className="text-xs text-red-300 hover:underline">Remover</button>
+                    <SubmitButton className="text-xs text-red-300 hover:underline">Remover</SubmitButton>
                   </form>
                 </li>
               ))}</ul>
@@ -245,7 +246,7 @@ export default async function ProjetoPage({
                   {invitableMentors.map((m) => <option key={m.id} value={m.id}>{m.name}{m.headline ? ` — ${m.headline}` : ""}</option>)}
                 </select>
                 <textarea name="message" rows={2} maxLength={500} placeholder="Mensagem (opcional): como o mentor pode ajudar" className={inputCls} />
-                <button className={`${btnSecondaryCls} w-full`}>Enviar convite</button>
+                <SubmitButton className={`${btnSecondaryCls} w-full`}>Enviar convite</SubmitButton>
               </form>
             ) : (
               <p className="text-xs text-muted">Todos os mentores disponiveis ja foram convidados.</p>
@@ -270,7 +271,7 @@ export default async function ProjetoPage({
                       {invitableMembers.map((m) => <option key={m.id} value={m.id}>{m.name}{m.headline ? ` — ${m.headline}` : ""}</option>)}
                     </select>
                     <textarea name="message" rows={2} maxLength={500} placeholder="Mensagem (opcional): o que a pessoa faria no projeto" className={inputCls} />
-                    <button className={`${btnSecondaryCls} w-full`}>Enviar convite</button>
+                    <SubmitButton className={`${btnSecondaryCls} w-full`}>Enviar convite</SubmitButton>
                   </form>
                 ) : (
                   <p className="text-xs text-muted">Todos os mentorados disponiveis ja foram convidados ou participam.</p>
@@ -305,7 +306,7 @@ export default async function ProjetoPage({
                 <span>{x.name}{(() => { const m = team.find((t) => t.id === x.id); return m ? ` · ${PROJECT_ROLE_PT[m.role]}${m.fn ? ` · ${m.fn}` : ""}` : ""; })()}</span>
                 <form action={removeProjectParticipant}>
                   <input type="hidden" name="project_id" value={p.id} /><input type="hidden" name="user_id" value={x.id} />
-                  <button className="text-xs text-red-300 hover:underline">Remover</button>
+                  <SubmitButton className="text-xs text-red-300 hover:underline">Remover</SubmitButton>
                 </form>
               </li>
             ))}</ul>

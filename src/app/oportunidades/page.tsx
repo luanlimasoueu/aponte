@@ -41,7 +41,7 @@ export default async function OportunidadesPage({
     .all(type, type) as unknown as OppRow[];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-8">
       <div>
         <h1 className="text-2xl font-bold">Oportunidades</h1>
         <p className="mt-1 text-muted">
@@ -49,12 +49,12 @@ export default async function OportunidadesPage({
         </p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <Link
             key={f.key}
             href={f.key ? `/oportunidades?type=${f.key}` : "/oportunidades"}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+            className={`touch-target inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium ${
               type === f.key
                 ? "bg-accent text-ink"
                 : "border border-line bg-transparent text-muted hover:text-fg hover:bg-raised"
@@ -77,7 +77,7 @@ export default async function OportunidadesPage({
                   <span className="font-semibold">{o.title}</span>
                 </div>
                 <span className="text-xs text-muted/60">
-                  {new Date(o.created_at + "Z").toLocaleDateString("pt-BR")}
+                  {new Date(o.created_at + "Z").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
                 </span>
               </div>
               {o.description && <p className="mt-2 text-sm text-muted">{o.description}</p>}

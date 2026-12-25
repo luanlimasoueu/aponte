@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { ReactNode } from "react";
 
 /** Botao de exclusao com confirmacao: abre um quadro e exige marcar a caixa antes de apagar. */
@@ -19,9 +20,9 @@ export function DeleteConfirm({
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" name="confirm" value="1" required /> Entendo que a exclusao e definitiva.
         </label>
-        <button className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">
+        <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">
           Excluir definitivamente
-        </button>
+        </SubmitButton>
       </form>
     </details>
   );

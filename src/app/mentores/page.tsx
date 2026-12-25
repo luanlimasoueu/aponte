@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { getDb, getProfile, profileCompleteness } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
@@ -5,8 +6,9 @@ import { requestMentorship } from "@/lib/actions";
 import { AREAS, HELP_TYPES, MODALITIES, PERIODS, TOOLS, WEEKDAYS } from "@/lib/catalog";
 import { MENTOR_EXPERIENCE_FILTER, explain, matchMentor, rank, type MatchResult, type MentorQuery } from "@/lib/matching";
 import { arr, toQuery, val, type SearchParams } from "@/lib/params";
+import { FilterPanel } from "@/components/filter-panel";
 import {
-  Badge, Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls,
+  Avatar, Badge, Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +65,9 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
   const results = rank(scored);
   const hasCriteria = results[0]?.match.criteria.some((c) => c.score !== null) ?? false;
 
+  const activeFilters = query.tools.length + query.areas.length + query.help.length + query.days.length + query.periods.length
+    + (query.modality ? 1 : 0) + (query.experience !== "Qualquer" ? 1 : 0) + (q ? 1 : 0);
+
   const myStatus = new Map<number, string>();
   if (user?.role === "mentee") {
     const rows = await db.prepare("SELECT mentor_id, status FROM mentorships WHERE mentee_id = ?").all(user.id) as unknown as { mentor_id: number; status: string }[];
@@ -73,9 +78,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
   return (
     <div className="pb-10">
       <PageHeader eyebrow="Busca por compatibilidade" title="Encontre seu mentor">
-        Escolha o que voce quer aprender e quando pode estudar. A compatibilidade e calculada apenas com os criterios
-        que voce preencher: ferramentas (30%), tipo de projeto (20%), tipo de ajuda (20%), disponibilidade (15%),
-        experiencia (10%) e modalidade (5%).
+        Escolha o que voce quer aprender e quando pode estudar. Mostramos primeiro quem mais combina com voce.
       </PageHeader>
       <Flash params={{ msg: val(sp, "msg") || undefined, error: val(sp, "error") || undefined }} />
       {own && (
@@ -86,7 +89,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
       )}
 
       <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
-        <form key={JSON.stringify(query)} method="GET" action="/mentores" className="space-y-5 self-start rounded-lg border border-line bg-surface p-5" aria-label="Filtros de busca">
+        <FilterPanel active={activeFilters}><form key={JSON.stringify(query)} method="GET" action="/mentores" className="space-y-5 self-start rounded-lg border border-line bg-surface p-5" aria-label="Filtros de busca">
           <input type="hidden" name="f" value="1" />
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Nome ou palavra-chave</span>
@@ -121,7 +124,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
             <button className={`${btnCls} flex-1`}>Buscar mentores</button>
             <Link href="/mentores?f=1" className={btnSecondaryCls}>Limpar</Link>
           </div>
-        </form>
+        </form></FilterPanel>
 
         <section aria-live="polite" aria-label="Resultados">
           <p className="mb-4 text-sm text-muted">
@@ -159,7 +162,7 @@ function MentorCard({
   return (
     <Card>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div className="min-w-0">
+        <div className="flex min-w-0 gap-3"><Avatar name={m.name} /><div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/pessoas/${m.id}`} className="text-lg font-semibold text-accent hover:underline">{m.name}</Link>
             <Badge kind={m.role} />
@@ -168,7 +171,7 @@ function MentorCard({
           {(details.length > 0 || location) && (
             <p className="mt-1 text-xs text-muted">{[...details, location].filter(Boolean).join(" · ")}</p>
           )}
-        </div>
+        </div></div>
         {hasCriteria && <MatchMeter percent={match.percent} />}
       </div>
       <div className="mt-3"><SkillChips skills={m.skills} /></div>
@@ -221,11 +224,11 @@ function MentorCard({
                   <span>Mensagem para o mentor (opcional)</span>
                   <textarea name="message" rows={3} maxLength={1000} className={inputCls} />
                 </label>
-                <button className={`${btnCls} w-full`}>Enviar solicitacao</button>
+                <SubmitButton className={`${btnCls} w-full`}>Enviar solicitacao</SubmitButton>
               </form>
             </details>
           ))}
-        {!viewerRole && <Link href="/login" className="text-sm text-accent hover:underline">Entre para solicitar</Link>}
+        {!viewerRole && <Link href={`/login?next=/pessoas/${m.id}`} className="text-sm text-accent hover:underline">Entre para solicitar</Link>}
       </div>
     </Card>
   );

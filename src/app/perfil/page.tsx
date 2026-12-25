@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { bareUrl } from "@/lib/url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getProfile, profileCompleteness } from "@/lib/db";
 import { saveDetailedProfile } from "@/lib/edu-actions";
-import { deleteAccount } from "@/lib/actions";
+import { deleteAccount, updateProfilePrivacy } from "@/lib/actions";
 import {
   AREAS, COMPANY_TYPES, HELP_TYPES, MENTEE_LEVELS, MENTOR_LEVELS, MODALITIES, NO_TOOLS, PERIODS, SECTORS,
   SESSION_DURATIONS, TOOLS, UFS, WEEKDAYS, WEEKLY_HOURS,
@@ -13,7 +14,7 @@ import {
 import { AttachmentList, UploadForm } from "@/components/attachments";
 import { listAttachments } from "@/lib/attachments";
 import { signatureFont } from "@/lib/fonts";
-import { Card, CheckGroup, Field, Flash, PageHeader, ROLE_LABELS, SelectField, btnCls, inputCls } from "@/components/ui";
+import { Card, CheckGroup, Field, Flash, PageHeader, ROLE_LABELS, SelectField, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Meu perfil — Ponte" };
@@ -45,6 +46,11 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           <Field label={isCompany ? "Descricao da empresa" : "Sobre voce"}>
             <textarea name="bio" rows={3} defaultValue={user.bio} className={inputCls} />
           </Field>
+          {isCompany && (
+            <Field label="Especialidades" hint="Separe por virgula. Ex.: SQL, Python, React.">
+              <input name="skills" defaultValue={user.skills} maxLength={300} className={inputCls} />
+            </Field>
+          )}
           {isCompany && (
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField label="Tipo de empresa" name="companyType" options={COMPANY_TYPES} value={p.companyType} />
@@ -133,8 +139,24 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           </>
         )}
         <p className="text-xs text-muted">Campos com * sao obrigatorios.</p>
-        <button className={`${btnCls} w-full sm:w-auto`}>Salvar perfil</button>
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-5 border-t border-line bg-ink/95 px-5 py-3 md:bottom-0">
+          <SubmitButton className={`${btnCls} w-full sm:w-auto`}>Salvar perfil</SubmitButton>
+        </div>
       </form>
+      <Card className="mt-10">
+        <h2 id="privacidade" className="scroll-mt-24 font-semibold">Privacidade do perfil</h2>
+        <form action={updateProfilePrivacy} className="mt-3 space-y-3">
+          <label className="flex items-start gap-2 text-sm leading-relaxed text-muted">
+            <input name="public_profile_consent" type="checkbox" defaultChecked={Boolean(user.public_profile_consent)} className="mt-1" />
+            <span>Permito que meu nome, resumo, bio, habilidades, rede e contribuicoes aparecam no perfil publico. Posso revogar essa permissao a qualquer momento.</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm leading-relaxed text-muted">
+            <input name="image_consent" type="checkbox" defaultChecked={Boolean(user.image_consent)} className="mt-1" />
+            <span>Autorizo o uso da minha imagem em registros e comunicacoes da Ponte. Esta autorizacao e opcional e posso revoga-la a qualquer momento.</span>
+          </label>
+          <SubmitButton className={btnSecondaryCls}>Salvar permissoes</SubmitButton>
+        </form>
+      </Card>
       <Card className="mt-10">
         <h2 id="arquivos" className="scroll-mt-24 font-semibold">Curriculo e arquivos</h2>
         <p className="mt-1 text-xs text-muted">O curriculo aparece so para quem tem uma mentoria, um vinculo ou um projeto ativo com voce, e para quem organiza um evento em que voce esta inscrita ou inscrito. Os arquivos de portfolio aparecem para quem pode ver o seu perfil.</p>
@@ -158,9 +180,9 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           <label className="flex items-center gap-2 text-sm text-muted">
             <input type="checkbox" name="confirm" value="1" required /> Entendo que a exclusao e definitiva.
           </label>
-          <button className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">
+          <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">
             Excluir minha conta definitivamente
-          </button>
+          </SubmitButton>
         </form>
       </details>
     </div>

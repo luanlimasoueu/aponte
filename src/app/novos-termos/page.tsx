@@ -1,8 +1,10 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { acceptLegalUpdates, deleteAccount, logout } from "@/lib/actions";
+import { safeReturn } from "@/lib/session";
 import { LEGAL_DOC_PATH, LEGAL_DOC_PT, pendingLegalDocs } from "@/lib/legal-acceptance";
 import { currentVersion, versionLabel, type LegalDoc } from "@/lib/legal-versions";
 import { Card, Flash, btnCls, inputCls } from "@/components/ui";
@@ -15,12 +17,13 @@ export const dynamic = "force-dynamic";
 
 const TEXTS: Record<LegalDoc, Record<number, () => ReactNode>> = { terms: TERMS_TEXTS, privacy: PRIVACY_TEXTS, conduct: CONDUCT_TEXTS };
 
-export default async function NewTermsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function NewTermsPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
   if (!user) redirect("/login");
   if (user.must_change_password) redirect("/primeiro-acesso");
+  const next = safeReturn(sp.next ?? "", "/dashboard");
   const pending = await pendingLegalDocs(user.id);
-  if (!pending.length) redirect("/dashboard");
+  if (!pending.length) redirect(next);
   return (
     <div className="mx-auto max-w-2xl py-10">
       <Card>
@@ -28,6 +31,7 @@ export default async function NewTermsPage({ searchParams }: { searchParams: Pro
         <p className="mt-2 text-sm text-muted">Para continuar usando a Ponte, leia e aceite a versao nova de cada documento abaixo.</p>
         <div className="mt-4"><Flash params={sp} /></div>
         <form action={acceptLegalUpdates} className="mt-4 space-y-6">
+          <input type="hidden" name="next" value={next} />
           {pending.map((doc) => {
             const v = currentVersion(doc);
             return (
@@ -47,10 +51,10 @@ export default async function NewTermsPage({ searchParams }: { searchParams: Pro
               </section>
             );
           })}
-          <button className={`${btnCls} w-full`}>Aceitar e continuar</button>
+          <SubmitButton className={`${btnCls} w-full`}>Aceitar e continuar</SubmitButton>
         </form>
         <form action={logout} className="mt-4">
-          <button className="w-full cursor-pointer text-sm text-muted hover:text-fg">Nao aceito agora, quero sair</button>
+          <SubmitButton className="w-full cursor-pointer text-sm text-muted hover:text-fg">Nao aceito agora, quero sair</SubmitButton>
         </form>
         <details className="mt-8 rounded-lg border border-red-400/30 bg-red-400/5 p-5">
           <summary className="cursor-pointer text-sm font-semibold text-red-300">Nao concordo e quero excluir minha conta</summary>
@@ -63,7 +67,7 @@ export default async function NewTermsPage({ searchParams }: { searchParams: Pro
             <label className="flex items-center gap-2 text-sm text-muted">
               <input type="checkbox" name="confirm" value="1" required /> Entendo que a exclusao e definitiva.
             </label>
-            <button className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Excluir minha conta definitivamente</button>
+            <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Excluir minha conta definitivamente</SubmitButton>
           </form>
         </details>
       </Card>

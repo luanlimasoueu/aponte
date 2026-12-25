@@ -44,13 +44,28 @@ summary::-webkit-details-marker {
     font-size: 16px;
   }
   /* Alvos de toque confortaveis (minimo recomendado de 44px). */
-  .touch-target {
+  .touch-target,
+  main form button {
     min-height: 44px;
+  }
+  main details > summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  main details.compact > summary {
+    min-height: 28px;
+  }
+  main input[type="checkbox"],
+  main input[type="radio"]:not(.sr-only) {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
   }
 }
 
 /* Respeita o entalhe e a barra de gestos quando instalado como app (viewport-fit=cover). */
 body {
+  padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);

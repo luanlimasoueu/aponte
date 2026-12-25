@@ -14,7 +14,7 @@ function fieldsOf(form: HTMLFormElement): (HTMLInputElement | HTMLSelectElement 
   return Array.from(form.elements).filter(
     (el): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
       (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) &&
-      !!el.name && !SKIP.has(el.type)
+      !!el.name && !SKIP.has(el.type) && el.dataset.secret === undefined
   );
 }
 
@@ -23,6 +23,7 @@ const signature = (form: HTMLFormElement) => [...new Set(fieldsOf(form).map((el)
 function restore(saved: Saved) {
   const form = Array.from(document.forms).find((f) => signature(f) === saved.sig);
   if (!form) return;
+  for (let d = form.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
   for (const el of fieldsOf(form)) {
     if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
       const f = saved.fields.find((x) => x.name === el.name && x.value === el.value);

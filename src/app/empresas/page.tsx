@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { bareUrl, externalHref } from "@/lib/url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -53,8 +54,8 @@ export default async function EmpresasPage({ searchParams }: { searchParams: Pro
                   {l.message && <p className="mt-2 text-xs text-muted">Mensagem: {l.message}</p>}
                   {l.status === "pending" && (
                     <div className="mt-3 flex gap-2">
-                      <form action={respondCompanyInvite}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="decision" value="accept" /><button className={btnCls}>Aceitar</button></form>
-                      <form action={respondCompanyInvite}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="decision" value="decline" /><button className={btnSecondaryCls}>Recusar</button></form>
+                      <form action={respondCompanyInvite}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="decision" value="accept" /><SubmitButton className={btnCls}>Aceitar</SubmitButton></form>
+                      <form action={respondCompanyInvite}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="decision" value="decline" /><SubmitButton className={btnSecondaryCls}>Recusar</SubmitButton></form>
                     </div>
                   )}
                   {l.status === "active" && <PersonMeetings meetings={meetings} kind="company" linkId={l.id} userId={user!.id} returnTo="/empresas" />}

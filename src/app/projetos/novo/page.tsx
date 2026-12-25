@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
@@ -55,7 +56,7 @@ export default async function NovoProjetoPage({ searchParams }: { searchParams: 
           <Field label="Repositorio (obrigatorio para open source)"><input name="repo_url" type="text" inputMode="url" placeholder="github.com/usuario/projeto" className={inputCls} /></Field>
           <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="draft" /> Salvar como rascunho</label>
         </Card>
-        <button className={`${btnCls} w-full sm:w-auto`}>Criar projeto</button>
+        <SubmitButton className={`${btnCls} w-full sm:w-auto`}>Criar projeto</SubmitButton>
       </form>
     </div>
   );

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -44,7 +45,7 @@ export default async function EncontroPage({ params, searchParams }: {
           <form action={saveMeetingNote} className="mt-3 space-y-2">
             {hidden}
             <textarea name="body" rows={4} maxLength={2000} defaultValue={note?.body ?? ""} className={inputCls} />
-            <div className="flex items-center gap-3"><button className={btnSecondaryCls}>Salvar nota</button>{note && <span className="text-xs text-muted">Salva em {at(note.updated_at)}</span>}</div>
+            <div className="flex items-center gap-3"><SubmitButton className={btnSecondaryCls}>Salvar nota</SubmitButton>{note && <span className="text-xs text-muted">Salva em {at(note.updated_at)}</span>}</div>
           </form>
         </Card>
         <Card>
@@ -55,7 +56,7 @@ export default async function EncontroPage({ params, searchParams }: {
               {agreements.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line p-3 text-sm">
                   <span className={a.done_at ? "text-muted line-through" : ""}>{a.body} <span className="text-xs text-muted no-underline">— {a.author_name}</span></span>
-                  <form action={toggleMeetingAgreement}>{hidden}<input type="hidden" name="agreement_id" value={a.id} /><button className="text-xs text-accent hover:underline">{a.done_at ? "Reabrir" : "Marcar como feito"}</button></form>
+                  <form action={toggleMeetingAgreement}>{hidden}<input type="hidden" name="agreement_id" value={a.id} /><SubmitButton className="text-xs text-accent hover:underline">{a.done_at ? "Reabrir" : "Marcar como feito"}</SubmitButton></form>
                 </li>
               ))}
             </ul>
@@ -64,7 +65,7 @@ export default async function EncontroPage({ params, searchParams }: {
             <form action={addMeetingAgreement} className="mt-3 flex flex-wrap gap-2">
               {hidden}
               <input name="body" required maxLength={2000} placeholder="Ex.: Ler o capitulo 3 ate sexta" className={`${inputCls} flex-1`} />
-              <button className={btnSecondaryCls}>Acrescentar</button>
+              <SubmitButton className={btnSecondaryCls}>Acrescentar</SubmitButton>
             </form>
           )}
         </Card>
@@ -80,7 +81,7 @@ export default async function EncontroPage({ params, searchParams }: {
             <form action={sendMeetingFeedback} className="mt-3 space-y-2">
               {hidden}
               <textarea name="body" rows={4} required minLength={2} maxLength={2000} placeholder={`Como foi o encontro? ${m.other_name} vera o seu feedback.`} className={inputCls} />
-              <button className={btnCls}>Enviar feedback</button>
+              <SubmitButton className={btnCls}>Enviar feedback</SubmitButton>
             </form>
           )}
         </Card>

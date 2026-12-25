@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { externalHref } from "@/lib/url";
 import { formatPrice } from "@/lib/event-price";
 import type { Metadata } from "next";
@@ -52,6 +53,7 @@ export default async function EventoPage({
   if (cancelledEvent && user?.id !== e.owner_id && !reg) notFound();
   const registration = reg?.status === "cancelled" ? undefined : reg?.status;
   const canCancel = !!reg && canCancelRegistration({ ...reg, starts_at: e.starts_at, event_status: e.status });
+  const ended = eventEnded(e.ends_at);
   const full = e.capacity !== null && e.approved >= e.capacity;
   const ret = `/eventos/${e.id}`;
   const showLink = e.online_url && registration === "approved" && !cancelledEvent;
@@ -66,7 +68,7 @@ export default async function EventoPage({
   const reviewed = canReview && user ? !!(await myReview(user.id, "event", e.id)) : false;
   const summary = user?.id === e.owner_id ? await eventSummary(e.id) : null;
   const invite = user && !isOrganizer && !draft ? await myInvite(e.id, user.id) : null;
-  const canInvite = isOrganizer && e.owner_role === "mentee" && !cancelledEvent && !rejected && !eventEnded(e.ends_at);
+  const canInvite = isOrganizer && e.owner_role === "mentee" && !cancelledEvent && !rejected && !ended;
   return (
     <div className="mx-auto max-w-3xl py-10">
       <Link href="/eventos" className="text-sm text-muted hover:text-fg">← Eventos</Link>
@@ -102,7 +104,7 @@ export default async function EventoPage({
       )}
       {e.description && <p className="mt-6 whitespace-pre-line leading-relaxed text-fg/85">{e.description}</p>}
       {canInvite && <EventInvites eventId={e.id} ownerId={e.owner_id} q={sp.q ?? ""} />}
-      {user?.id === e.owner_id && !cancelledEvent && !rejected && !eventEnded(e.ends_at) && <Link href={`/meus-eventos/${e.id}/editar`} className={`${btnSecondaryCls} mt-8`}>Editar evento</Link>}
+      {user?.id === e.owner_id && !cancelledEvent && !rejected && !ended && <Link href={`/meus-eventos/${e.id}/editar`} className={`${btnSecondaryCls} mt-8`}>Editar evento</Link>}
       {user?.id === e.owner_id && !cancelledEvent && Number(e.history) > 0 && <CancelEvent eventId={e.id} returnTo={ret} className="mt-8" />}
       {user?.id === e.owner_id && !cancelledEvent && Number(e.history) === 0 && (
         <DeleteConfirm action={deleteEvent} fields={{ event_id: e.id, return: ret }} label="Excluir evento" className="mt-8">
@@ -146,9 +148,9 @@ export default async function EventoPage({
         </Card>
       )}
       <div className="mt-8">
-        {invite?.status === "pending" && !registration && !cancelledEvent && <InviteNotice eventId={e.id} inviter={invite.inviter} />}
+        {invite?.status === "pending" && !registration && !cancelledEvent && !ended && <InviteNotice eventId={e.id} inviter={invite.inviter} />}
         {!user ? (
-          <Link href="/login" className={btnCls}>Entre para se inscrever</Link>
+          ended ? <p className="text-sm text-muted">Este evento ja terminou.</p> : <Link href={`/login?next=/eventos/${e.id}`} className={btnCls}>Entre para se inscrever</Link>
         ) : e.owner_id === user.id ? (
           <p className="text-sm text-muted">Voce organiza este evento. Gerencie as inscricoes em Meus eventos.</p>
         ) : cancelledEvent ? (
@@ -161,10 +163,12 @@ export default async function EventoPage({
               <p className="text-sm font-medium">Suas permissoes neste evento</p>
               <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" defaultChecked={Boolean(reg!.communication_consent)} className="mt-1" />Quero receber comunicacoes sobre eventos (opcional).</label>
               <label className="flex items-start gap-2 text-sm text-muted"><input name="image" type="checkbox" defaultChecked={Boolean(reg!.image_consent)} className="mt-1" />Autorizo uso de imagem deste evento (opcional).</label>
-              <button className={btnSecondaryCls}>Salvar permissoes</button>
+              <SubmitButton className={btnSecondaryCls}>Salvar permissoes</SubmitButton>
             </form>
             {canCancel && <CancelRegistration eventId={e.id} className="mt-6" />}
           </>
+        ) : ended ? (
+          <p className="text-sm text-muted">Este evento ja terminou e nao recebe mais inscricoes.</p>
         ) : (
           <form action={requestEventAccess} className="space-y-2">
             {reg?.status === "cancelled" && <p className="text-sm text-muted"><Badge kind="cancelled" label={regLabel.cancelled} /> Voce pode se inscrever de novo.</p>}
@@ -174,7 +178,7 @@ export default async function EventoPage({
             <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" className="mt-1" />Quero receber comunicacoes sobre eventos (opcional).</label>
             <label className="flex items-start gap-2 text-sm text-muted"><input name="image" type="checkbox" className="mt-1" />Autorizo uso de imagem deste evento (opcional).</label>
             {paid && <label className="flex items-start gap-2 text-sm text-muted"><input name="paid_ack" type="checkbox" required className="mt-1" />Entendi que o pagamento e feito direto com o organizador, fora da Ponte, e que minha inscricao so e confirmada depois que ele conferir o pagamento.</label>}
-            <button className={btnCls}>{full ? "Entrar na lista de espera" : "Solicitar inscricao"}</button>
+            <SubmitButton className={btnCls}>{full ? "Entrar na lista de espera" : "Solicitar inscricao"}</SubmitButton>
           </form>
         )}
       </div>

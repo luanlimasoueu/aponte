@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { removeAttachment, uploadAttachment } from "@/lib/actions";
 import { ACCEPT, ATTACH_TITLE_MAX, sizeLabel, type Attachment, type AttachScope } from "@/lib/attachments";
 import { ReportForm } from "@/components/report-form";
@@ -26,7 +27,7 @@ export function AttachmentList({ items, removableIds = [], reportFor, ret, showO
               <a href={`/arquivos/${a.id}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">Ver</a>
               <a href={`/arquivos/${a.id}?baixar=1`} className="text-accent hover:underline">Baixar</a>
               {removableIds.includes(a.id) && (
-                <form action={removeAttachment}><input type="hidden" name="attachment_id" value={a.id} /><button className="text-muted hover:text-red-300">Remover</button></form>
+                <form action={removeAttachment}><input type="hidden" name="attachment_id" value={a.id} /><SubmitButton className="text-muted hover:text-red-300">Remover</SubmitButton></form>
               )}
               {reportFor && reportFor !== a.owner_id ? <ReportForm type="attachment" id={a.id} ret={ret} label="Denunciar arquivo" /> : null}
             </div>
@@ -48,7 +49,7 @@ export function UploadForm({ scope, targetId = 0, meetingKind, label = "Enviar a
       <input type="file" name="file" required accept={pdfOnly ? "application/pdf" : ACCEPT} aria-label="Arquivo" className="block w-full text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-raised file:px-3 file:py-1.5 file:text-fg" />
       {withTitle && <input name="title" maxLength={ATTACH_TITLE_MAX} placeholder="Titulo (opcional)" aria-label="Titulo do arquivo" className={inputCls} />}
       <p className="text-xs text-muted">{pdfOnly ? "PDF" : "PDF, PNG, JPG ou WebP"}, com ate 2 MB. Nao envie documentos com dados sensiveis, como RG ou CPF.</p>
-      <button className={btnSecondaryCls}>{label}</button>
+      <SubmitButton className={btnSecondaryCls}>{label}</SubmitButton>
     </form>
   );
 }

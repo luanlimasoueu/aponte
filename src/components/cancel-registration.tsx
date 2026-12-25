@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { cancelEventRegistration } from "@/lib/actions";
 import { eventStarted } from "@/lib/event-time";
 
@@ -21,7 +22,7 @@ export function CancelRegistration({ eventId, returnTo = "", label = "Cancelar m
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" name="confirm" value="1" required /> Confirmo que quero cancelar minha inscricao.
         </label>
-        <button className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Cancelar inscricao</button>
+        <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Cancelar inscricao</SubmitButton>
       </form>
     </details>
   );

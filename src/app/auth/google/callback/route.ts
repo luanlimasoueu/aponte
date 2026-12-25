@@ -5,6 +5,7 @@ import { getDb, type Invite, type User } from "@/lib/db";
 import { baseUrl, fetchGoogleUser } from "@/lib/oauth";
 import { recordLegalAcceptance } from "@/lib/legal-acceptance";
 import { recordConsent } from "@/lib/consents";
+import { safeReturn } from "@/lib/session";
 
 function fail(text: string) {
   return NextResponse.redirect(`${baseUrl()}/login?error=${encodeURIComponent(text)}`);
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
   const store = await cookies();
   const saved = store.get("g_oauth_state")?.value;
   const rawConsents = store.get("g_signup_consents")?.value;
+  const next = safeReturn(store.get("g_next")?.value ?? "", "/dashboard");
+  store.delete("g_next");
   store.delete("g_oauth_state");
   store.delete("g_signup_consents");
   if (!code || !state || !saved || state !== saved) {
@@ -70,5 +73,5 @@ export async function GET(req: NextRequest) {
   }
 
   await createSession(user.id);
-  return NextResponse.redirect(`${baseUrl()}/dashboard`);
+  return NextResponse.redirect(`${baseUrl()}${next}`);
 }

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { Suspense } from "react";
 import { MobileMenuCloser } from "@/components/mobile-menu-closer";
 import { PwaRegister } from "@/components/pwa-register";
 import { FormKeeper } from "@/components/form-keeper";
+import { BottomNav } from "@/components/bottom-nav";
 import { HelpWidget } from "@/components/help-widget";
 import { InstagramIcon, LinkedinIcon, MailIcon } from "@/components/contact-icons";
 import { CONTACT } from "@/lib/contact";
@@ -52,6 +54,8 @@ const NAV = [
   { href: "/contatos", label: "Contatos" },
 ];
 
+const ABOUT = ["/sobre", "/quem-somos", "/contatos"];
+
 const OPEN_SOURCE = { href: "/projetos?kind=open_source", label: "Projetos open source" };
 
 function accountNav(role: string) {
@@ -64,7 +68,7 @@ function accountNav(role: string) {
   if (role === "mentor")
     return [...base,
       { href: "/aprendizado", label: "Aprendizado" },
-      { href: "/minha-rede?aba=mentorados", label: "Mentorados" },
+      { href: "/minha-rede?aba=mentorados", label: "Meus mentorados" },
       { href: "/encontros", label: "Encontros" },
       { href: "/empresas", label: "Empresas" },
       { href: "/meus-projetos", label: "Projetos mentorados" },
@@ -75,7 +79,7 @@ function accountNav(role: string) {
   if (role === "mentee")
     return [...base,
       { href: "/aprendizado", label: "Aprendizado" },
-      { href: "/minha-rede?aba=mentores", label: "Mentores" },
+      { href: "/minha-rede?aba=mentores", label: "Meus mentores" },
       { href: "/encontros", label: "Encontros" },
       { href: "/empresas", label: "Empresas" },
       { href: "/meus-projetos", label: "Projetos proprios" },
@@ -83,8 +87,8 @@ function accountNav(role: string) {
       { href: "/meus-eventos", label: "Eventos participantes" },
       { href: "/certificados", label: "Certificados" }];
   return [...base,
-    { href: "/minha-rede?aba=mentores", label: "Mentores" },
-    { href: "/minha-rede?aba=mentorados", label: "Mentorados" },
+    { href: "/minha-rede?aba=mentores", label: "Meus mentores" },
+    { href: "/minha-rede?aba=mentorados", label: "Meus mentorados" },
     { href: "/encontros", label: "Encontros" },
     { href: "/meus-projetos", label: "Meus projetos" },
     OPEN_SOURCE,
@@ -120,7 +124,7 @@ export default async function RootLayout({
           <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-400/30 bg-amber-400/10 px-5 py-2 text-center text-sm text-amber-100">
             <span>Confirme seu e-mail: enviamos um link para {user.email}. Ate confirmar, convites, candidaturas, inscricoes e novas publicacoes ficam bloqueados.</span>
             <form action={resendEmailVerification}>
-              <button className="cursor-pointer font-semibold text-amber-200 underline">Reenviar e-mail de confirmacao</button>
+              <SubmitButton className="cursor-pointer font-semibold text-amber-200 underline">Reenviar e-mail de confirmacao</SubmitButton>
             </form>
           </div>
         )}
@@ -134,7 +138,7 @@ export default async function RootLayout({
           Pular para o conteudo
         </a>
         <header className="border-b border-line bg-ink">
-          <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5">
+          <div className="mx-auto flex h-16 max-w-6xl md:h-20 items-center justify-between px-5">
             <div className="flex items-center gap-10">
               <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -173,9 +177,9 @@ export default async function RootLayout({
                     </nav>
                   </details>
                   <form action={logout}>
-                    <button className="text-muted transition-colors hover:text-fg cursor-pointer">
+                    <SubmitButton className="text-muted transition-colors hover:text-fg cursor-pointer">
                       Sair
-                    </button>
+                    </SubmitButton>
                   </form>
                 </>
               ) : (
@@ -192,63 +196,54 @@ export default async function RootLayout({
                 </>
               )}
             </div>
-            <details id="menu-mobile" className="group relative xl:hidden">
-              <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                  <path d="M2.5 5.5h13M2.5 9h13M2.5 12.5h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-                <span className="sr-only">Menu</span>
-              </summary>
-              <div className="absolute right-0 top-12 w-56 rounded-lg border border-line bg-surface p-2 shadow-2xl shadow-black/50">
-                <nav className="flex flex-col text-sm">
-                  {NAV.filter((n) => !(user?.role === "mentor" && n.href === "/mentores")).map((n) => (
-                    <Link
-                      key={n.href}
-                      href={n.href}
-                      className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-raised hover:text-fg"
-                    >
-                      {n.label}
-                    </Link>
-                  ))}
-                  <div className="my-2 border-t border-line" />
-                  {user ? (
-                    <>
-                      {accountNav(user!.role).concat([{ href: "/notificacoes", label: `Notificacoes${unread ? ` (${unread})` : ""}` }]).map((n) => (
-                        <Link key={n.href} href={n.href} className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-raised hover:text-fg">
-                          {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
-                        </Link>
-                      ))}
-                      <Link
-                        href="/dashboard"
-                        className="rounded-md px-3 py-2.5 font-medium text-fg transition-colors hover:bg-raised"
-                      >
-                        {user.name}
+            <div className="flex items-center gap-3 xl:hidden">
+              {user && (
+                <Link href="/notificacoes" className="relative flex h-11 w-11 items-center justify-center rounded-md border border-line text-muted" aria-label={`Notificacoes${unread ? `, ${unread} nao lidas` : ""}`}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  {unread > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink">{unread}</span>}
+                </Link>
+              )}
+              <details id="menu-mobile" className="group relative">
+                <summary className={`flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted ${user ? "max-md:fixed max-md:bottom-[env(safe-area-inset-bottom)] max-md:right-0 max-md:z-50 max-md:h-16 max-md:w-1/5 max-md:flex-col max-md:gap-1 max-md:border-0 max-md:text-[11px] max-md:font-medium max-md:group-open:text-accent" : ""}`}>
+                  <svg width="20" height="20" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M2.5 5.5h13M2.5 9h13M2.5 12.5h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                  <span className={user ? "md:sr-only" : "sr-only"}>Menu</span>
+                </summary>
+                <div className={`z-40 overflow-y-auto rounded-lg border border-line bg-surface p-2 shadow-2xl shadow-black/50 ${user ? "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:max-h-[70dvh] md:absolute md:right-0 md:top-12 md:max-h-[80dvh] md:w-64" : "absolute right-0 top-12 w-64"}`}>
+                  <nav aria-label="Menu" className="flex flex-col text-sm">
+                    {user ? (
+                      <>
+                        <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted/70">{user.name}</p>
+                        {accountNav(user.role).map((n) => (
+                          <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${["/dashboard", "/mensagens"].includes(n.href) ? "max-md:hidden" : ""}`}>
+                            {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
+                          </Link>
+                        ))}
+                        <div className="my-2 border-t border-line" />
+                        <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted/70">Explorar</p>
+                      </>
+                    ) : (
+                      <>
+                        <Link href="/signup" className="rounded-md bg-accent px-3 py-3 text-center font-semibold text-ink">Criar conta</Link>
+                        <Link href="/login" className="mt-1 rounded-md px-3 py-3 text-center font-medium text-fg transition-colors hover:bg-raised">Entrar</Link>
+                        <div className="my-2 border-t border-line" />
+                      </>
+                    )}
+                    {NAV.filter((n) => !user || (!ABOUT.includes(n.href) && !(user.role === "mentor" && n.href === "/mentores"))).map((n) => (
+                      <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${user && n.href === "/eventos" ? "max-md:hidden" : ""}`}>
+                        {n.label}
                       </Link>
-                      <form action={logout}>
-                        <button className="w-full rounded-md px-3 py-2.5 text-left text-muted transition-colors hover:bg-raised hover:text-fg cursor-pointer">
-                          Sair
-                        </button>
+                    ))}
+                    {user && (
+                      <form action={logout} className="mt-2 border-t border-line pt-2">
+                        <SubmitButton className="w-full cursor-pointer rounded-md px-3 py-3 text-left text-muted transition-colors hover:bg-raised hover:text-fg">Sair</SubmitButton>
                       </form>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        href="/login"
-                        className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-raised hover:text-fg"
-                      >
-                        Entrar
-                      </Link>
-                      <Link
-                        href="/signup"
-                        className="mt-1 rounded-md bg-accent px-3 py-2.5 text-center font-semibold text-ink"
-                      >
-                        Criar conta
-                      </Link>
-                    </>
-                  )}
-                </nav>
-              </div>
-            </details>
+                    )}
+                  </nav>
+                </div>
+              </details>
+            </div>
           </div>
         </header>
         <Suspense fallback={null}>
@@ -258,7 +253,7 @@ export default async function RootLayout({
           <PwaRegister />
         </Suspense>
         <main id="conteudo" className="mx-auto max-w-6xl px-5">{children}</main>
-        <footer className="mt-24 border-t border-line">
+        <footer className={`mt-16 border-t border-line md:mt-24 ${user ? "max-md:pb-32" : ""}`}>
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-muted/70">
             <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
               <span className="text-center">Ponte — conecta quem quer aprender com quem pode ensinar.</span>
@@ -296,6 +291,7 @@ export default async function RootLayout({
             </div>
           </div>
         </footer>
+        {user && <BottomNav role={user.role} unreadMessages={unreadMessages} />}
         <HelpWidget loggedIn={!!user} />
       </body>
     </html>

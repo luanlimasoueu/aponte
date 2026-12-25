@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { brt, login, MAIN, sql, unique } from "./helpers";
+import { brt, login, MAIN, sql, unique, openFold } from "./helpers";
 
 test("eventos pagos: valor validado, aprovacao obrigatoria e pagamento so para quem pediu inscricao", async ({ browser }) => {
   const title = unique("Evento pago");
@@ -7,6 +7,7 @@ test("eventos pagos: valor validado, aprovacao obrigatoria e pagamento so para q
   await login(carlos, "carlos@ponte.dev");
   const create = async (price: string) => {
     await carlos.goto("/dashboard");
+    await openFold(carlos, "Criar evento");
     const form = carlos.locator("form").filter({ has: carlos.locator("input[name=starts_at]") });
     await form.locator("input[name=title]").fill(title);
     await form.locator("select[name=modality]").selectOption("online");

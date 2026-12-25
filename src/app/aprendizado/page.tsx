@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -94,9 +95,9 @@ export default async function AprendizadoPage({ searchParams }: { searchParams: 
                       {isMentee ? (
                         <form action={toggleGoalStep}>
                           <input type="hidden" name="step_id" value={s.id} />
-                          <button aria-label={`${s.done ? "Reabrir" : "Concluir"} etapa: ${s.title}`} className={`flex h-5 w-5 items-center justify-center rounded border ${s.done ? "border-accent bg-accent text-ink" : "border-line"}`}>
+                          <SubmitButton aria-label={`${s.done ? "Reabrir" : "Concluir"} etapa: ${s.title}`} className={`flex h-5 w-5 items-center justify-center rounded border ${s.done ? "border-accent bg-accent text-ink" : "border-line"}`}>
                             {s.done ? "✓" : ""}
-                          </button>
+                          </SubmitButton>
                         </form>
                       ) : (
                         <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border text-xs ${s.done ? "border-accent bg-accent text-ink" : "border-line"}`}>{s.done ? "✓" : ""}</span>
@@ -111,12 +112,12 @@ export default async function AprendizadoPage({ searchParams }: { searchParams: 
                       <input type="hidden" name="goal_id" value={g.id} />
                       <label className="sr-only" htmlFor={`step-${g.id}`}>Nova etapa</label>
                       <input id={`step-${g.id}`} name="title" placeholder="Nova etapa" className={inputCls} />
-                      <button className={btnSecondaryCls}>Adicionar</button>
+                      <SubmitButton className={btnSecondaryCls}>Adicionar</SubmitButton>
                     </form>
                     <form action={setGoalStatus}>
                       <input type="hidden" name="goal_id" value={g.id} />
                       <input type="hidden" name="status" value={g.status === "concluida" ? "andamento" : "concluida"} />
-                      <button className={btnSecondaryCls}>{g.status === "concluida" ? "Reabrir meta" : "Concluir meta"}</button>
+                      <SubmitButton className={btnSecondaryCls}>{g.status === "concluida" ? "Reabrir meta" : "Concluir meta"}</SubmitButton>
                     </form>
                   </div>
                 )}
@@ -129,7 +130,7 @@ export default async function AprendizadoPage({ searchParams }: { searchParams: 
                     <input type="hidden" name="goal_id" value={g.id} />
                     <label className="sr-only" htmlFor={`fb-${g.id}`}>{isMentee ? "Comentario" : "Feedback"}</label>
                     <input id={`fb-${g.id}`} name="body" placeholder={isMentee ? "Comente seu progresso" : "Escreva um feedback"} className={inputCls} />
-                    <button className={btnSecondaryCls}>Enviar</button>
+                    <SubmitButton className={btnSecondaryCls}>Enviar</SubmitButton>
                   </form>
                 </div>
               </Card>
@@ -151,7 +152,7 @@ export default async function AprendizadoPage({ searchParams }: { searchParams: 
                 </select>
               </Field>
               <Field label="Etapas (uma por linha)"><textarea name="steps" rows={4} className={inputCls} /></Field>
-              <button className={`${btnCls} w-full`}>Criar meta</button>
+              <SubmitButton className={`${btnCls} w-full`}>Criar meta</SubmitButton>
             </form>
           </Card>
         )}

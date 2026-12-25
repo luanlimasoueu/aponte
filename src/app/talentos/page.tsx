@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { getDb, getProfile, profileCompleteness, type Project } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
@@ -6,7 +7,8 @@ import { AREAS, MENTEE_LEVELS, MODALITIES, PERIODS, TOOLS, WEEKDAYS } from "@/li
 import { explain, matchMentee, rank, type MenteeQuery } from "@/lib/matching";
 import { arr, val, type SearchParams } from "@/lib/params";
 import { splitCsv } from "@/lib/session";
-import { Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { FilterPanel } from "@/components/filter-panel";
+import { Avatar, Card, CheckGroup, Empty, Flash, MatchMeter, PageHeader, SelectField, SkillChips, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,9 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
         modality: val(sp, "modality", MODALITIES),
       };
 
+  const activeFilters = query.tools.length + query.areas.length + query.levels.length + query.days.length + query.periods.length
+    + (query.modality ? 1 : 0) + (q ? 1 : 0);
+
   const mentees = await db
     .prepare(
       `SELECT u.*,
@@ -68,13 +73,13 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
   return (
     <div className="pb-10">
       <PageHeader eyebrow="Talentos" title="Encontre mentorados compativeis">
-        Pessoas em inicio de carreira ou transicao com contribuicoes reais. A compatibilidade considera ferramentas (30%),
-        tipo de projeto (25%), nivel (15%), objetivos de aprendizado (15%), disponibilidade (10%) e modalidade (5%).
+        Pessoas em inicio de carreira ou transicao com contribuicoes reais. Use os filtros para ver primeiro quem mais
+        combina com o que voce procura.
       </PageHeader>
       <Flash params={{ msg: typeof sp.msg === "string" ? sp.msg : undefined, error: typeof sp.error === "string" ? sp.error : undefined }} />
 
       <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
-        <form key={`${projectId}-${JSON.stringify(query)}`} method="GET" action="/talentos" className="space-y-5 self-start rounded-lg border border-line bg-surface p-5" aria-label="Filtros de busca">
+        <FilterPanel active={activeFilters}><form key={`${projectId}-${JSON.stringify(query)}`} method="GET" action="/talentos" className="space-y-5 self-start rounded-lg border border-line bg-surface p-5" aria-label="Filtros de busca">
           {ownProjects.length > 0 && (
             <div className="space-y-1.5 text-xs">
               <p className="text-sm font-medium">Usar criterios de um projeto meu</p>
@@ -114,7 +119,7 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
             <button className={`${btnCls} flex-1`}>Buscar</button>
             <Link href="/talentos" className={btnSecondaryCls}>Limpar</Link>
           </div>
-        </form>
+        </form></FilterPanel>
 
         <section aria-live="polite" aria-label="Resultados">
           {project && <p className="mb-3 text-sm text-fg">Criterios do projeto <strong>{project.title}</strong>.</p>}
@@ -130,13 +135,13 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
                 <li key={t.id}>
                   <Card>
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                      <div>
+                      <div className="flex min-w-0 gap-3"><Avatar name={t.name} /><div className="min-w-0">
                         <Link href={`/pessoas/${t.id}`} className="text-lg font-semibold text-accent hover:underline">{t.name}</Link>
                         <p className="text-sm text-muted">{t.headline}</p>
                         <p className="mt-1 text-xs text-muted">
                           {[t.profile.level, t.profile.modality, [t.profile.city, t.profile.state].filter(Boolean).join("/")].filter(Boolean).join(" · ")}
                         </p>
-                      </div>
+                      </div></div>
                       {hasCriteria && <MatchMeter percent={t.match.percent} />}
                     </div>
                     <div className="mt-3"><SkillChips skills={t.skills} /></div>
@@ -163,7 +168,7 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
                               <input name="objective" maxLength={300} className={inputCls} placeholder="Ex.: montar o primeiro portfolio em React" /></label>
                             <label className="block text-sm"><span className="text-muted">Mensagem (opcional)</span>
                               <textarea name="message" rows={2} maxLength={1000} className={inputCls} /></label>
-                            <button className={btnCls}>Enviar convite</button>
+                            <SubmitButton className={btnCls}>Enviar convite</SubmitButton>
                           </form>
                         </details>
                       )

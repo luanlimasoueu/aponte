@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { brt, login, MAIN, sql, unique } from "./helpers";
+import { brt, login, MAIN, sql, unique, openFold } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -11,6 +11,7 @@ async function as(browser: Browser, email: string): Promise<Page> {
 
 async function publish(page: Page, title: string): Promise<number> {
   await page.goto("/dashboard");
+  await openFold(page, "Criar evento");
   const form = page.locator("form").filter({ has: page.locator("input[name=starts_at]") });
   await form.locator("input[name=title]").fill(title);
   await form.locator("select[name=modality]").selectOption("online");
@@ -43,7 +44,7 @@ test("evento: avisa no sino a rede ativa de quem publicou, e nao avisa mentoria 
   const maria = await as(browser, "maria@email.com");
   await maria.goto("/notificacoes");
   const item = maria.locator("li").filter({ hasText: `Ana Souza publicou um evento: ${title}` });
-  await item.getByRole("link", { name: "Abrir" }).click();
+  await item.getByRole("button", { name: /Abrir/ }).click();
   await expect(maria).toHaveURL(new RegExp(`/eventos/${eventId}#evento-da-rede$`));
   await expect(maria.getByRole("heading", { name: title })).toBeVisible();
 });

@@ -1,6 +1,9 @@
-const CACHE_NAME = "ponte-static-v1";
+const CACHE_NAME = "ponte-static-v2";
+
+const OFFLINE_PAGE = "/offline.html";
 
 const STATIC_ASSETS = [
+  OFFLINE_PAGE,
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/apple-touch-icon.png",
@@ -37,6 +40,14 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
+  // Abertura de página: sempre pela rede. Sem internet, mostra a tela de "sem conexão".
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match(OFFLINE_PAGE)) || Response.error())
+    );
+    return;
+  }
+
   // Não fazer cache de páginas autenticadas ou APIs nesta primeira versão.
   if (
     url.pathname.startsWith("/api/") ||
@@ -49,6 +60,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(request).catch(() => caches.match(request))
+    fetch(request).catch(async () => (await caches.match(request)) || Response.error())
   );
 });

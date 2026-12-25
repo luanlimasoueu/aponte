@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -85,8 +86,8 @@ export default async function MinhaRedePage({ searchParams }: { searchParams: Pr
                 {p.message && <p className="mt-1 text-xs text-muted">Mensagem: {p.message}</p>}
                 {tab === "mentores" && user.role === "mentee" && p.status === "pending" && p.requested_by === "mentor" && (
                   <div className="mt-3 flex gap-2">
-                    <form action={respondMentorInvite}><input type="hidden" name="id" value={p.mid} /><input type="hidden" name="decision" value="accept" /><button className={btnCls}>Aceitar</button></form>
-                    <form action={respondMentorInvite}><input type="hidden" name="id" value={p.mid} /><input type="hidden" name="decision" value="decline" /><button className={btnSecondaryCls}>Recusar</button></form>
+                    <form action={respondMentorInvite}><input type="hidden" name="id" value={p.mid} /><input type="hidden" name="decision" value="accept" /><SubmitButton className={btnCls}>Aceitar</SubmitButton></form>
+                    <form action={respondMentorInvite}><input type="hidden" name="id" value={p.mid} /><input type="hidden" name="decision" value="decline" /><SubmitButton className={btnSecondaryCls}>Recusar</SubmitButton></form>
                   </div>
                 )}
                 {p.kind === "mentorship" && reviewable.has(Number(p.mid)) && <Link href={`/avaliar?mentoria=${p.mid}`} className="mt-2 inline-block text-xs text-accent hover:underline">Avaliar mentoria</Link>}
@@ -94,7 +95,7 @@ export default async function MinhaRedePage({ searchParams }: { searchParams: Pr
                   <form action={completeMentorship} className="mt-2">
                     <input type="hidden" name="id" value={p.mid} />
                     <input type="hidden" name="return" value={ret} />
-                    <button className="text-xs text-accent hover:underline">Concluir mentoria</button>
+                    <SubmitButton className="text-xs text-accent hover:underline">Concluir mentoria</SubmitButton>
                   </form>
                 )}
                 {p.status === "active" && <PersonMeetings meetings={meetings} kind={p.kind} linkId={p.mid} userId={user.id} returnTo={ret} />}

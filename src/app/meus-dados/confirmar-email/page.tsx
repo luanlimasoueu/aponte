@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { confirmEmailChange } from "@/lib/actions";
@@ -35,7 +36,7 @@ export default async function ConfirmarEmailPage({ searchParams }: { searchParam
             </p>
             <form action={confirmEmailChange} className="mt-4">
               <input type="hidden" name="token" value={sp.token} />
-              <button className={`${btnCls} w-full`}>Confirmar meu novo e-mail</button>
+              <SubmitButton className={`${btnCls} w-full`}>Confirmar meu novo e-mail</SubmitButton>
             </form>
           </>
         )}

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,8 +9,9 @@ import { ReportForm } from "@/components/report-form";
 import {
   MESSAGE_MAX, canMessageDirect, conversationMessages, getConversation, listConversations, markConversationRead, messageTime, otherOf, type ConversationItem,
 } from "@/lib/messages";
+import { MessageList } from "@/components/message-list";
 import { getUser } from "@/lib/db";
-import { Badge, Card, Empty, Flash, PageHeader, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, Flash, PageHeader, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Mensagens — Ponte" };
@@ -23,7 +25,9 @@ function preview(c: ConversationItem, me: number): string {
 function ConversationLink({ c, me, active }: { c: ConversationItem; me: number; active: boolean }) {
   return (
     <Link href={`/mensagens?c=${c.id}`} aria-current={active ? "page" : undefined}
-      className={`block rounded-lg px-3 py-2 text-sm transition-colors hover:bg-raised ${active ? "bg-raised" : ""}`}>
+      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-raised ${active ? "bg-raised" : ""}`}>
+      <Avatar name={c.other_name ?? "?"} />
+      <span className="min-w-0 flex-1">
       <span className="flex items-center justify-between gap-2">
         <span className={c.unread ? "font-semibold text-fg" : "text-fg/90"}>{c.other_name ?? "Conta excluida"}</span>
         {c.unread > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink" aria-label={`${c.unread} nao lidas`}>{c.unread}</span>}
@@ -32,6 +36,7 @@ function ConversationLink({ c, me, active }: { c: ConversationItem; me: number; 
         {c.status === "requested" && c.requested_by === me ? "Pedido de contato enviado · " : ""}
         {c.status === "declined" ? "Pedido de contato nao aceito · " : ""}
         {preview(c, me)}
+      </span>
       </span>
     </Link>
   );
@@ -57,9 +62,11 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
   const direct = visible && otherId && visible.status !== "open" ? await canMessageDirect(user.id, otherId) : false;
   return (
     <div className="pb-8">
-      <PageHeader eyebrow="Minha conta" title="Mensagens">
-        Converse com outras pessoas da Ponte sem mostrar o seu e-mail.
-      </PageHeader>
+      <div className={visible ? "max-md:pt-4 max-md:[&>div]:sr-only" : ""}>
+        <PageHeader eyebrow="Minha conta" title="Mensagens">
+          Converse com outras pessoas da Ponte sem mostrar o seu e-mail.
+        </PageHeader>
+      </div>
       <Flash params={sp} />
       <div className="grid gap-4 md:grid-cols-[300px_1fr]">
         <aside aria-label="Conversas" className={`space-y-4 ${visible ? "hidden md:block" : ""}`}>
@@ -91,11 +98,11 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
                   <form action={blockUser}>
                     <input type="hidden" name="user_id" value={other.id} />
                     <input type="hidden" name="return" value={`/mensagens?c=${visible.id}`} />
-                    <button name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</button>
+                    <SubmitButton name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</SubmitButton>
                   </form>
                 )}
               </div>
-              <ol aria-label="Mensagens" className="space-y-3">
+              <MessageList lastId={messages.at(-1)?.id ?? 0}>
                 {messages.map((m) => {
                   const mine = m.sender_id === user.id;
                   return (
@@ -112,7 +119,7 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
                     </li>
                   );
                 })}
-              </ol>
+              </MessageList>
               {!other ? (
                 <p className="text-sm text-muted">Esta conta foi excluida. Nao e possivel enviar mensagens.</p>
               ) : blocked ? (
@@ -122,8 +129,8 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
                   <p className="text-sm text-muted">{other.name} pediu contato com voce. Se aceitar, voces podem conversar por aqui. O seu e-mail continua oculto.</p>
                   <form action={respondContactRequest} className="flex gap-2">
                     <input type="hidden" name="conversation_id" value={visible.id} />
-                    <button name="decision" value="accept" className={btnCls}>Aceitar</button>
-                    <button name="decision" value="decline" className={btnSecondaryCls}>Recusar</button>
+                    <SubmitButton name="decision" value="accept" className={btnCls}>Aceitar</SubmitButton>
+                    <SubmitButton name="decision" value="decline" className={btnSecondaryCls}>Recusar</SubmitButton>
                   </form>
                 </div>
               ) : visible.status === "requested" && !direct ? (
@@ -133,10 +140,10 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
               ) : (
                 <form action={sendMessage} className="space-y-2 border-t border-line pt-3">
                   <input type="hidden" name="conversation_id" value={visible.id} />
-                  <textarea name="body" required rows={3} maxLength={MESSAGE_MAX} aria-label="Mensagem" placeholder="Escreva sua mensagem" className={inputCls} />
+                  <textarea name="body" required rows={2} maxLength={MESSAGE_MAX} aria-label="Mensagem" placeholder="Escreva sua mensagem" className={inputCls} />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted">Ate {MESSAGE_MAX} caracteres. A administracao nao le as conversas; ve so uma mensagem que for denunciada.</span>
-                    <button className={btnCls}>Enviar</button>
+                    <SubmitButton className={btnCls}>Enviar</SubmitButton>
                   </div>
                 </form>
               )}

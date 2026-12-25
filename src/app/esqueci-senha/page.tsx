@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requestPasswordReset } from "@/lib/password-reset";
@@ -18,7 +19,7 @@ export default async function EsqueciSenhaPage({ searchParams }: { searchParams:
             <span>Email</span>
             <input name="email" type="email" required autoComplete="email" className={inputCls} />
           </label>
-          <button className={`${btnCls} w-full`}>Enviar link</button>
+          <SubmitButton className={`${btnCls} w-full`}>Enviar link</SubmitButton>
         </form>
         <p className="mt-4 text-center text-sm text-muted"><Link href="/login" className="text-accent hover:underline">Voltar para o login</Link></p>
       </Card>

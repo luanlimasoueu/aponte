@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, MAIL, MAIN, sql, unique } from "./helpers";
+import { login, MAIL, MAIN, sql, unique, openFold } from "./helpers";
 
 test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem quer, e limita o titulo", async ({ browser }) => {
   const ana = await (await browser.newContext({ baseURL: MAIN })).newPage();
@@ -10,6 +10,7 @@ test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem q
   await sql("main", "UPDATE users SET email_network = 0 WHERE id = ?", [pedro]);
   try {
     await ana.goto("/dashboard");
+    await openFold(ana, "Publicar oportunidade");
     const form = ana.locator("form").filter({ has: ana.getByPlaceholder("Skills desejadas (virgula)") });
 
     await form.locator("input[name=title]").fill("x".repeat(151));
@@ -17,6 +18,7 @@ test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem q
     await expect(ana.getByText("Titulo da oportunidade: use no maximo 150 caracteres")).toBeVisible();
 
     await ana.goto("/dashboard");
+    await openFold(ana, "Publicar oportunidade");
     const title = unique("Vaga de dados");
     await form.locator("input[name=title]").fill(title);
     await form.locator("select[name=type]").selectOption("vaga");
@@ -41,7 +43,7 @@ test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem q
     await page.goto("/notificacoes");
     const item = page.locator("li").filter({ hasText: `Nova oportunidade compativel: ${title}` });
     await expect(item).toContainText("SQL");
-    await item.getByRole("link", { name: "Abrir" }).click();
+    await item.getByRole("button", { name: /Abrir/ }).click();
     await expect(page).toHaveURL(new RegExp(`/oportunidades#oportunidade-${oppId}$`));
     await expect(page.locator(`#oportunidade-${oppId}`)).toContainText(title);
   } finally {
@@ -97,7 +99,7 @@ test("projeto: avisa no sino quem domina uma ferramenta, uma vez, e nao avisa ra
   await page.goto("/notificacoes");
   const item = page.locator("li").filter({ hasText: `Novo projeto compativel: ${title}` });
   await expect(item).toContainText("SQL");
-  await item.getByRole("link", { name: "Abrir" }).click();
+  await item.getByRole("button", { name: /Abrir/ }).click();
   await expect(page).toHaveURL(new RegExp(`/projetos/${projectId}#projeto-compativel$`));
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 });

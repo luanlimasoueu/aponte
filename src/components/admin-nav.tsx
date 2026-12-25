@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { adminLogout } from "@/lib/actions";
 
@@ -29,7 +30,7 @@ export function AdminNav({ current }: { current: string }) {
           </Link>
         ))}
       </nav>
-      <form action={adminLogout}><button className="cursor-pointer text-sm text-muted hover:text-fg">Sair do admin</button></form>
+      <form action={adminLogout}><SubmitButton className="cursor-pointer text-sm text-muted hover:text-fg">Sair do admin</SubmitButton></form>
     </div>
   );
 }
