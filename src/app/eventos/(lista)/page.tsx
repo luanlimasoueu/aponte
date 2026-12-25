@@ -75,16 +75,52 @@ export default async function EventosPage({
     grouped.set(day, list);
   }
 
+  const chipHref = (modality: string) => {
+    const params = new URLSearchParams();
+    if (modality) params.set("modality", modality);
+    if (fCategory) params.set("category", fCategory);
+    if (fCity) params.set("city", fCity);
+    const qs = params.toString();
+    return `/eventos${qs ? `?${qs}` : ""}`;
+  };
+  const chips = [
+    { key: "", label: "Todos" },
+    { key: "online", label: "Online" },
+    { key: "in_person", label: "Presencial" },
+    { key: "hybrid", label: "Híbrido" },
+  ];
+
   return (
     <div className="space-y-8 py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Próximos encontros</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Encontros</h1>
           <p className="mt-1 max-w-2xl text-muted">Aprenda junto com quem já fez o caminho.</p>
         </div>
-        {user && <Link href="/dashboard" className="btn-secondary">Gerenciar no painel</Link>}
+        {user && <Link href="/dashboard" className="btn-primary">Criar evento</Link>}
       </div>
       <Flash params={sp} />
+
+      <nav aria-label="Filtro rápido por modalidade" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+        <div className="flex gap-2">
+          {chips.map((c) => {
+            const active = fModality === c.key;
+            return (
+              <Link
+                key={c.key}
+                href={chipHref(c.key)}
+                aria-current={active ? "true" : undefined}
+                className={`touch-target inline-flex shrink-0 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                  active ? "border-fg bg-fg text-btn-text" : "border-line bg-surface text-muted hover:border-fg/40 hover:text-fg"
+                }`}
+              >
+                {c.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
       <FilterPanel active={[fModality, fCategory, fCity].filter(Boolean).length}>
         <form key={`${fModality}-${fCategory}-${fCity}`} method="GET" action="/eventos" aria-label="Filtros de eventos" className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-4">
           <label className="space-y-1 text-sm"><span>Modalidade</span>

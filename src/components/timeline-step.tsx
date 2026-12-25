@@ -1,9 +1,11 @@
 export function TimelineStep({
+  number,
   title,
   description,
   accent = false,
   isLast = false,
 }: {
+  number?: string;
   title: string;
   description: string;
   accent?: boolean;
@@ -24,7 +26,8 @@ export function TimelineStep({
         }`}
       />
       <div>
-        <h3 className="font-semibold">{title}</h3>
+        {number && <span className="text-xs font-medium tabular-nums tracking-wider text-muted">{number}</span>}
+        <h3 className={`font-semibold ${number ? "mt-0.5" : ""}`}>{title}</h3>
         <p className="mt-1 text-sm text-muted">{description}</p>
       </div>
     </li>

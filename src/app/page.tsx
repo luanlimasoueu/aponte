@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eyebrow } from "@/components/ui";
+import { Avatar, Eyebrow } from "@/components/ui";
 import { EventCard } from "@/components/event-card";
 import { TimelineStep } from "@/components/timeline-step";
 import { getDb, type PlatformEvent } from "@/lib/db";
@@ -112,21 +112,30 @@ export default async function Home() {
     { value: await count("SELECT COUNT(*) AS n FROM mentorships WHERE status = 'active'"), label: "mentorias em andamento" },
     { value: await count("SELECT COUNT(*) AS n FROM projects WHERE visibility IN ('public','invite') AND status NOT IN ('rascunho','arquivado')"), label: "projetos abertos" },
   ].filter((s) => Number(s.value) >= MIN_STAT);
+  const mentors = await db
+    .prepare(
+      `SELECT u.id, u.name, u.headline,
+        (SELECT COUNT(*) FROM mentorships m WHERE m.mentor_id = u.id AND m.status = 'active') AS mentees
+       FROM users u
+       WHERE u.role = 'mentor' AND u.account_status = 'active' AND u.public_profile_consent = 1
+       ORDER BY mentees DESC, u.id LIMIT 6`
+    )
+    .all() as unknown as { id: number; name: string; headline: string; mentees: number }[];
 
   return (
     <div>
-      {/* Hero */}
-      <section className="grid items-center gap-10 py-12 sm:py-20 lg:grid-cols-[1.1fr_0.9fr]">
+      {/* Hero — editorial */}
+      <section className="grid items-end gap-10 py-14 sm:py-24 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
           <Eyebrow>Comunidade aberta de mentoria</Eyebrow>
-          <h1 className="mt-5 text-[32px] font-bold leading-[1.15] tracking-tight sm:text-5xl">
+          <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
             Experiência se constrói.{" "}
             <span className="text-accent">E não precisa ser sozinho.</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-muted sm:text-xl">
             Encontre quem já fez o caminho e construa algo que mostre do que você é capaz.
           </p>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center">
             <Link href="/signup" className="btn-primary w-full sm:w-auto">
               Começar minha travessia
             </Link>
@@ -134,6 +143,16 @@ export default async function Home() {
               Conheça a Ponte
             </Link>
           </div>
+          {stats.length > 0 && (
+            <dl className="mt-12 flex flex-wrap gap-x-12 gap-y-6">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dd className="text-4xl font-bold tabular-nums tracking-tight sm:text-5xl">{s.value}</dd>
+                  <dt className="mt-1 text-xs font-medium uppercase tracking-wider text-muted">{s.label}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         <div className="hidden justify-center lg:flex lg:justify-end">
           <NetworkVisual />
@@ -147,6 +166,7 @@ export default async function Home() {
           {TRAVESSIA.map((step, i) => (
             <TimelineStep
               key={step.title}
+              number={String(i + 1).padStart(2, "0")}
               title={step.title}
               description={step.description}
               accent={step.accent}
@@ -203,36 +223,44 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Stats */}
-      {stats.length > 0 && (
+      {/* Quem já atravessa — prova social com pessoas reais */}
+      {mentors.length > 0 && (
         <section className="border-t border-line py-14">
-          <dl className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-            {stats.map((s) => (
-              <div key={s.label}>
-                <dt className="text-xs text-muted">{s.label}</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums">{s.value}</dd>
-              </div>
+          <div className="flex items-end justify-between">
+            <h2 className="text-xl font-bold sm:text-2xl">Quem já atravessa</h2>
+            <Link href="/mentores" className="text-sm text-accent">
+              Ver todos →
+            </Link>
+          </div>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {mentors.map((m) => (
+              <li key={m.id}>
+                <Link href={`/pessoas/${m.id}`} className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-fg/30">
+                  <Avatar name={m.name} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold group-hover:text-accent transition-colors">{m.name}</span>
+                    <span className="block truncate text-sm text-muted">{m.headline || "Mentor(a) na Ponte"}</span>
+                  </span>
+                </Link>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
       )}
 
-      {/* CTA final */}
-      <section className="border-t border-line py-14">
-        <div className="flex flex-col items-start gap-6 rounded-xl border border-line bg-surface px-8 py-10 sm:px-10 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="max-w-lg text-2xl font-bold tracking-tight">
-              Pronto para começar sua travessia?
-            </h2>
-          </div>
-          <div className="flex shrink-0 gap-3">
-            <Link href="/signup" className="btn-primary">
-              Criar conta
-            </Link>
-            <Link href="/mentores" className="btn-secondary">
-              Explorar mentores
-            </Link>
-          </div>
+      {/* CTA final — manifesto */}
+      <section className="border-t border-line py-16 sm:py-20">
+        <h2 className="max-w-2xl text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
+          Sua experiência pertence a quem constrói.
+        </h2>
+        <p className="mt-4 max-w-md text-lg text-muted">Comece hoje: uma mentoria, um projeto, um encontro.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/signup" className="btn-primary">
+            Criar conta
+          </Link>
+          <Link href="/mentores" className="btn-secondary">
+            Explorar mentores
+          </Link>
         </div>
       </section>
     </div>
