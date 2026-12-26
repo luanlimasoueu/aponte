@@ -135,7 +135,7 @@ export default async function RootLayout({
             <Link href="/perfil" className="font-semibold text-accent underline">Completar perfil</Link>
           </p>
         )}
-        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-ink">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-ink">
           Pular para o conteudo
         </a>
         <header className="ponte-header border-b border-line">

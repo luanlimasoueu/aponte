@@ -136,7 +136,8 @@ body {
 .btn-primary, .btn-secondary { border-radius: 0.875rem; }
 .ponte-card { border-radius: 1.25rem; }
 .ponte-page-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
-.ponte-header { background: color-mix(in srgb, var(--color-ink) 78%, transparent); backdrop-filter: blur(18px); }
+.ponte-header { position: sticky; top: 0; z-index: 50; }
+.ponte-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-ink) 78%, transparent); backdrop-filter: blur(18px); }
 .ponte-section { padding-block: clamp(1.75rem, 4vw, 3rem); }
 .ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .95rem; padding: .3rem; background: var(--color-raised); }
 .ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .7rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }
@@ -145,5 +146,5 @@ body {
 .ponte-shell { min-width: 0; }
 @media (min-width: 1280px) {
   .ponte-auth-shell { display: grid; grid-template-columns: 208px minmax(0,1fr); min-height: calc(100vh - 80px); }
-  .ponte-sidebar { position: sticky; top: 0; height: 100vh; align-self: start; overflow-y: auto; }
+  .ponte-sidebar { position: sticky; top: 5rem; height: calc(100dvh - 5rem); align-self: start; overflow-y: auto; }
 }
