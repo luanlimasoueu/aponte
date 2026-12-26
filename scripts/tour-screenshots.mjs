@@ -11,24 +11,29 @@ const shot = async (page, name) => {
   console.log("ok", name);
 };
 
-async function login(page, email) {
+const browser = await chromium.launch();
+
+// contexto isolado por persona — cookie de sessao nao vaza entre usuarios
+async function persona(email, { mobile = false } = {}) {
+  const ctx = await browser.newContext(mobile
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+        userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" }
+    : { viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
   await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
   await page.locator("input[name=email]").fill(email);
   await page.locator("input[name=password]").fill(PASS);
   await page.locator("button[type=submit]").first().click();
-  await page.waitForTimeout(2500);
-  // aceita termos se pedir
+  await page.waitForTimeout(3000);
   const boxes = page.locator("input[type=checkbox][name^=accept_]");
   if (await boxes.count()) {
-    // scroll all scrollable boxes to bottom (unlocks React `read` state)
-    await page.evaluate(() => document.querySelectorAll("[tabindex='0'], div, section").forEach((d) => { if (d.scrollHeight > d.clientHeight + 5) { d.scrollTop = d.scrollHeight; d.dispatchEvent(new Event("scroll")); } }));
-    await page.waitForTimeout(800);
-    // fallback: force-enable + check any still-disabled accept boxes
     await page.evaluate(() => document.querySelectorAll("input[type=checkbox][name^=accept_]").forEach((el) => { el.disabled = false; if (!el.checked) el.click(); }));
     await page.getByRole("button", { name: "Aceitar e continuar" }).click().catch(() => {});
     await page.waitForTimeout(2000);
   }
-  console.log("login", email, "->", page.url());
+  const authed = await page.getByRole("button", { name: "Sair" }).count() || await page.locator("text=Sair").count();
+  console.log("login", email, "->", page.url(), authed ? "[auth]" : "[NAO AUTH]");
+  return { ctx, page };
 }
 
 async function go(page, path, name) {
@@ -36,13 +41,9 @@ async function go(page, path, name) {
   await shot(page, name);
 }
 
-const browser = await chromium.launch();
-
-// ---------- DESKTOP ----------
-const desk = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-const p = await desk.newPage();
-
-// visitante
+// ---------- VISITANTE (desktop) ----------
+const visit = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const p = await visit.newPage();
 await go(p, "/", "d01-home");
 await go(p, "/sobre", "d02-sobre");
 await go(p, "/quem-somos", "d03-quem-somos");
@@ -53,79 +54,83 @@ await go(p, "/signup", "d07-signup");
 await go(p, "/mentores", "d08-mentores");
 await go(p, "/projetos", "d09-projetos");
 await go(p, "/eventos", "d10-eventos-timeline");
-await go(p, "/eventos/1", "d11-evento-detalhe");
+await go(p, "/eventos/2", "d11-evento-detalhe");
 await go(p, "/conduta", "d12-conduta");
+await visit.close();
 
-// MENTOR (ana)
-await login(p, "ana@ponte.dev");
-await go(p, "/dashboard", "d20-dash-mentor");
-await go(p, "/minha-rede", "d21-minha-rede-mentor");
-await go(p, "/minha-rede?aba=mentorados", "d22-mentorados");
-await go(p, "/meus-eventos", "d23-meus-eventos-org");
-await go(p, "/eventos/novo", "d24-evento-novo");
-await go(p, "/encontros", "d25-encontros");
-await go(p, "/mensagens", "d26-mensagens");
-await go(p, "/notificacoes", "d27-notificacoes");
-await go(p, "/perfil", "d28-perfil-mentor");
-await go(p, "/meus-dados", "d29-meus-dados");
-// toast em acao
-await go(p, "/meus-eventos?msg=Evento%20atualizado.", "d30-toast");
+// ---------- MENTOR (ana) ----------
+const ana = await persona("ana@ponte.dev");
+await go(ana.page, "/dashboard", "d20-dash-mentor");
+await go(ana.page, "/minha-rede", "d21-minha-rede-mentor");
+await go(ana.page, "/minha-rede?aba=mentorados", "d22-mentorados");
+await go(ana.page, "/meus-eventos", "d23-meus-eventos-org");
+await go(ana.page, "/eventos/novo", "d24-evento-novo");
+await go(ana.page, "/encontros", "d25-encontros");
+await go(ana.page, "/mensagens", "d26-mensagens");
+await go(ana.page, "/notificacoes", "d27-notificacoes");
+await go(ana.page, "/perfil", "d28-perfil-mentor");
+await go(ana.page, "/meus-dados", "d29-meus-dados");
+await go(ana.page, "/meus-eventos?msg=Evento%20atualizado.", "d30-toast");
+await ana.ctx.close();
 
-// MENTORADO (maria)
-const p2 = await desk.newPage();
-await login(p2, "maria@email.com");
-await go(p2, "/dashboard", "d40-dash-mentorada");
-await go(p2, "/minha-rede", "d41-minha-rede-mentorada");
-await go(p2, "/minha-evolucao", "d42-minha-evolucao");
-await go(p2, "/aprendizado", "d43-aprendizado");
-await go(p2, "/meus-eventos", "d44-meus-eventos-inscricoes");
-await go(p2, "/meus-projetos", "d45-meus-projetos");
-await go(p2, "/perfil", "d46-perfil-mentorada");
-await go(p2, "/mensagens", "d47-mensagens-mentorada");
+// ---------- MENTORADA (maria) ----------
+const maria = await persona("maria@email.com");
+await go(maria.page, "/dashboard", "d40-dash-mentorada");
+await go(maria.page, "/minha-rede", "d41-minha-rede-mentorada");
+await go(maria.page, "/minha-evolucao", "d42-minha-evolucao");
+await go(maria.page, "/aprendizado", "d43-aprendizado");
+await go(maria.page, "/meus-eventos", "d44-meus-eventos-inscricoes");
+await go(maria.page, "/meus-projetos", "d45-meus-projetos");
+await go(maria.page, "/perfil", "d46-perfil-mentorada");
+await go(maria.page, "/mensagens", "d47-mensagens-mentorada");
+await maria.ctx.close();
 
-// EMPRESA (techcorp)
-const p3 = await desk.newPage();
-await login(p3, "contato@techcorp.dev");
-await go(p3, "/dashboard", "d60-dash-empresa");
-await go(p3, "/talentos", "d61-talentos");
-await go(p3, "/encontros", "d62-encontros-empresa");
-await go(p3, "/oportunidades", "d63-oportunidades");
-await go(p3, "/perfil", "d64-perfil-empresa");
-
-await desk.close();
+// ---------- EMPRESA (techcorp) ----------
+const corp = await persona("contato@techcorp.dev");
+await go(corp.page, "/dashboard", "d60-dash-empresa");
+await go(corp.page, "/talentos", "d61-talentos");
+await go(corp.page, "/encontros", "d62-encontros-empresa");
+await go(corp.page, "/oportunidades", "d63-oportunidades");
+await go(corp.page, "/perfil", "d64-perfil-empresa");
+await corp.ctx.close();
 
 // ---------- MOBILE / PWA ----------
-const mob = await browser.newContext({
-  viewport: { width: 390, height: 844 },
-  isMobile: true,
-  hasTouch: true,
+const visitM = await browser.newContext({
+  viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
   userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
 });
-const m = await mob.newPage();
-
+const m = await visitM.newPage();
 await go(m, "/", "m01-home");
 await go(m, "/login", "m02-login");
 await go(m, "/eventos", "m03-eventos-timeline");
-await go(m, "/eventos/1", "m04-evento-detalhe");
-// menu visitante
+await go(m, "/eventos/2", "m04-evento-detalhe");
 await m.goto(`${BASE}/`, { waitUntil: "networkidle" });
-await m.locator("#menu-mobile, button[aria-label*=menu], button[aria-label*=Menu]").first().click().catch(() => {});
-await m.waitForTimeout(400);
+await m.locator("#menu-mobile > summary").click().catch(() => {});
+await m.waitForTimeout(500);
 await shot(m, "m05-menu-visitante");
-await m.keyboard.press("Escape").catch(() => {});
+await visitM.close();
 
-await login(m, "maria@email.com");
-await go(m, "/dashboard", "m10-dash-mentorada");
-await go(m, "/minha-rede", "m11-minha-rede");
-await go(m, "/minha-evolucao", "m12-evolucao");
-await go(m, "/meus-eventos", "m13-meus-eventos");
-await go(m, "/perfil", "m14-perfil");
-// menu logado mobile
-await m.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
-await m.locator("#menu-mobile, button[aria-label*=menu], button[aria-label*=Menu]").first().click().catch(() => {});
-await m.waitForTimeout(400);
-await shot(m, "m15-menu-logado");
+const mariaM = await persona("maria@email.com", { mobile: true });
+await go(mariaM.page, "/dashboard", "m10-dash-mentorada");
+await go(mariaM.page, "/minha-rede", "m11-minha-rede");
+await go(mariaM.page, "/minha-evolucao", "m12-evolucao");
+await go(mariaM.page, "/meus-eventos", "m13-meus-eventos");
+await go(mariaM.page, "/perfil", "m14-perfil");
+await mariaM.page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+await mariaM.page.locator("#menu-mobile > summary").click().catch(() => {});
+await mariaM.page.waitForTimeout(500);
+await shot(mariaM.page, "m15-menu-logado");
+await mariaM.ctx.close();
 
-await mob.close();
+// ---------- dropdown conta (desktop) ----------
+const ana2 = await persona("ana@ponte.dev");
+await ana2.page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+await ana2.page.locator("#menu-usuario > summary, details.group > summary").first().click().catch(async () => {
+  await ana2.page.getByText("Ana").first().click().catch(() => {});
+});
+await ana2.page.waitForTimeout(500);
+await shot(ana2.page, "d31-dropdown-conta");
+await ana2.ctx.close();
+
 await browser.close();
 console.log("PRONTO");
