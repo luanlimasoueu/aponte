@@ -262,11 +262,121 @@ Nenhum excesso identificado.
 
 ---
 
+## 13. REFERENCIA: ADPList (https://adplist.org/)
+
+O ADPList e a plataforma de mentoria mais proxima do modelo da Ponte.
+As telas abaixo sao de videos de demonstracao do ADPList e servem
+como norte para o redesign. Arquivos em `telas-dos-videos/`.
+
+### O que o ADPList faz e a Ponte deveria adotar
+
+**Dashboard do MENTOR (02-inicio-mentor, 04-inicio-celular):**
+- Saudacao + proxima sessao em destaque: "Next: Jordan Tomorrow 4:00 PM · View bookings"
+- Stats em grid limpo: Sessions completed (917) / People helped (567) / Minutes (19,230) / Countries (57)
+- Rating com barras de distribuicao (Excellent 91%, Great 8%, ...)
+- Depoimentos de mentorados em carrossel horizontal
+- Sidebar minima: Home, Explore, Bookings, More (4 itens, nao 13)
+- Mobile: mesmas informacoes, sem perda — scroll vertical natural
+
+**Na Ponte hoje:** dashboard do mentor tem ~15 FoldCards, impacto escondido,
+encontros enterrados, pedidos dentro de card recolhido.
+
+**Acao:** reescrever o dashboard do mentor:
+1. "Ola, {nome}." + proximo encontro (data + nome do mentorado + link)
+2. Pedidos pendentes como cards com Accept/Decline visivel (01-aceitar-pedido)
+3. Grid de impacto: sessoes / pessoas / horas
+4. Rating + distribuicao de avaliacoes
+5. Depoimentos recentes em carrossel
+6. Links rapidos para Meus eventos, Minha rede, Projetos
+
+**Dashboard do MENTORADO (08-inicio-mentorado, 09-plano):**
+- Headline de objetivo: "Your goal: Product Designer"
+- Plano de 12 semanas com sessoes numeradas
+- Cada sessao tem: titulo ("Sharpen your story") + status (Not booked yet)
+  + "WHAT TO ASK" (perguntas sugeridas) + botao "Find a mentor"
+- Lateral: "WHAT WINNING LOOKS LIKE" (chips dos resultados esperados)
+- Mentores sugeridos POR CONTEXTO: "For interview practice: talk to someone who's done it." (07-mentores)
+- Achievements + Milestones na barra lateral
+
+**Na Ponte hoje:** mentorado ve os mesmos ~15 FoldCards do mentor.
+`/aprendizado` existe com metas e etapas, mas esta separado do dashboard
+e nao sugere perguntas nem conecta mentor ao objetivo.
+
+**Acao:** reescrever o dashboard do mentorado:
+1. "Ola, {nome}." + objetivo atual (campo no perfil ou meta principal)
+2. Plano inline — puxar de `/aprendizado`: etapas como timeline,
+   cada uma com status (concluida/pendente) e CTA "Buscar mentor"
+3. Mentores sugeridos com headline contextual baseada na meta
+4. "Minha jornada" como barra de progresso (nao card recolhido)
+
+**Onboarding do MENTORADO (05-definir-objetivo, 06-etiquetas):**
+- Passo 1: definir area ("Product Design") — input de texto
+- Passo 2: objetivo ("Looking for a new job") — dropdown
+- Passo 3: "What would be a win" — chips selecionaveis
+  (Clear next-role target / Sharper story / Mock interview reps /
+   Portfolio critique / Negotiation plan / 30-day action list)
+- Passo 4: "What's in the way" — chips selecionaveis
+  (Interview practice / Portfolio or resume / Not sure what to aim for /
+   Network and referrals / Confidence / Salary and offers)
+
+**Na Ponte hoje:** cadastro vai direto pro dashboard sem perguntar objetivo.
+O perfil tem campos de texto livre. Nao existem chips predefinidos.
+
+**Acao:**
+- Criar onboarding pos-cadastro (`/bem-vindo`) com 2-3 etapas:
+  1. Objetivo: "O que voce quer aprender?" (texto ou dropdown por area)
+  2. Resultados esperados: chips (adaptar para PT-BR e contexto da Ponte)
+  3. Bloqueios: chips
+- Usar essas respostas para personalizar o dashboard e as sugestoes de mentor
+- Para ja (sem backend): transformar as metas do `/aprendizado` em chips
+  predefinidos em vez de texto livre
+
+**Aceitar/Recusar pedido (01-aceitar-pedido):**
+- Dois botoes grandes: Decline (texto) + Accept (preto, primario)
+- Sem formulario, sem card recolhido — acao imediata
+
+**Na Ponte hoje:** pedidos ficam dentro de um FoldCard no dashboard.
+O mentor precisa: abrir o card → ler → clicar aceitar/recusar.
+
+**Acao:** pedidos como cards individuais com botoes Accept/Decline
+visíveis sem precisar abrir nada. Rejeicao pode pedir motivo em modal.
+
+**Proxima sessao (03-proxima-sessao):**
+- Notificacao tipo pill: avatar + "Session with Maya" + "Mon, Dec 14 · 10:00 AM"
+- Aparece no topo do dashboard
+
+**Na Ponte hoje:** encontros ficam em FoldCard ou em `/encontros`.
+
+**Acao:** card de proximo encontro no topo do dashboard (ja sugerido no item 1).
+
+### Viabilidade sem mudar backend
+
+| Item | Precisa de backend? | Componentes existentes |
+|---|---|---|
+| Dashboard mentor com stats | Nao — dados ja existem (`personalImpact`, `eventSummary`, `mentorships`) | `ImpactGrid`, `Avatar`, `Badge` |
+| Dashboard mentorado com plano | Nao — `/aprendizado` ja tem metas/etapas, so precisa inline | `Card`, `Badge` |
+| Accept/Decline em cards | Nao — actions `acceptMentorship`/`rejectMentorship` existem | `SubmitButton`, `Card` |
+| Proximo encontro no topo | Nao — query de meetings ja existe no dashboard | `Card`, `Avatar` |
+| Mentores com headline contextual | Parcial — precisa do objetivo do mentorado (campo novo no perfil) | `Avatar`, `MatchMeter` |
+| Chips de objetivo no onboarding | Sim — campos novos: `goal_area`, `goal_wins`, `goal_blockers` | `ChoiceField` (ja existe) |
+| Perguntas sugeridas por sessao | Sim — precisa de IA ou tabela de perguntas por area | Novo |
+
+### Prioridade de implementacao
+
+1. **Dashboard mentor** — reescrever com stats + pedidos + proximo encontro (sem backend)
+2. **Dashboard mentorado** — objetivo + plano inline + mentores sugeridos (sem backend)
+3. **Accept/Decline visivel** — extrair de FoldCard para cards (sem backend)
+4. **Onboarding pos-cadastro** — `/bem-vindo` com etapas (backend: 3 campos novos)
+5. **Chips de objetivo** — substituir texto livre por chips no perfil (backend: migrar campo)
+6. **Perguntas sugeridas** — IA ou curadoria manual (backend novo, pode ser fase 2)
+
+---
+
 ## Resumo por prioridade
 
 | # | Tela | Severidade | Acao principal |
 |---|------|-----------|----------------|
-| 1 | Dashboard | Critico | Reduzir de ~15 FoldCards para 2 zonas (atencao + links) |
+| 1 | Dashboard | Critico | Reescrever: mentor com stats/pedidos/encontro; mentorado com objetivo/plano/mentores (ref: ADPList) |
 | 2 | Cadastro | Alto | Mover consentimentos para pos-login |
 | 3 | Eventos lista | Alto | Remover FilterPanel redundante |
 | 4 | Evento detalhe | Medio | Mobile: titulo antes da capa |
@@ -276,8 +386,9 @@ Nenhum excesso identificado.
 | 8 | Navegacao | Medio | Remover "Mais" da sidebar |
 | 9 | Landings de papel | Baixo | Simplificar para 3 bullets |
 | 10 | Institucionais | Baixo | Remover "Quem somos" do footer |
-| 11 | Onboarding | Baixo | Unificar primeiro acesso |
+| 11 | Onboarding | Baixo | Criar `/bem-vindo` com objetivo + chips (ref: ADPList) |
 | 12 | Mensagens | — | Manter como esta |
+| 13 | Ref. ADPList | — | Dashboard orientado por objetivo, Accept/Decline visivel, plano guiado, stats em grid |
 
 ---
 
