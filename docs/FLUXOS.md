@@ -2,6 +2,8 @@
 
 Mapa dos fluxos do produto com as telas capturadas em `docs/screenshots/` (build de `main`, servidor local `:3000`, 2026-12-26). Prefixos: `d##` = desktop 1280px, `m##` = mobile/PWA 390px, `f##` = capturas de jornada (ação do usuário).
 
+> **Dados:** as telas refletem o banco demo local (Ana, Carlos, Maria, eventos, mensagens). Produção serve o mesmo código com banco vazio — ver `docs/ambiente-de-teste.md` → "Dados: por que os screenshots ≠ produção".
+
 **Visual:** `docs/screenshots/mapa-fluxos.html` — mapa interativo estilo wireframe com as telas conectadas por setas (abrir no browser, funciona via `file://`).
 
 ## Personas e entrada
@@ -62,6 +64,5 @@ Login: d06-login, m02-login; demo `ana@ponte.dev / Ponte@2026` (so local/seed).
 
 ## Gaps conhecidos
 
-- `theme-color` meta ainda `#0b111b` (token antigo; CSS e `#0b1020`)
 - Fotos reais de avatar/capa: Fase 4 pendente (precisa backend upload + `avatar_url`/`cover_url`)
 - Skeleton ausente em `/projetos` de proposito: `notFound()` dentro de Suspense retornava 200

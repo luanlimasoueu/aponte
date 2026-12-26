@@ -60,6 +60,38 @@ O site é instalável como app sem passar por loja. Arquivos:
 
 Stack toda no plano gratuito: Vercel Hobby + Neon Free (2 bancos: `ponte_test`/`ponte_preview`) + Brevo Free + Gemini Free + GitHub Actions (backup). Total: R$ 0/mês.
 
+## Dados: por que os screenshots ≠ produção
+
+Os prints em `docs/screenshots/` (e o `mapa-fluxos.html`) foram capturados no
+**servidor local** (`npm start`, `localhost:3000`) com o banco demo SQLite
+(`/tmp/ponte-test.db`). Ana, Carlos, Maria, eventos, mensagens — tudo isso é
+dado de demonstração que **só existe localmente**.
+
+A produção (`aponte-lime.vercel.app`, Neon) mostra o **mesmo código** com
+**banco vazio**: sem Ana, sem eventos — só os empty states. Isso é por design:
+
+```ts
+// src/lib/db.ts — seedIfEmpty() e seedEducation()
+if (process.env.SEED_DEMO === "0" || process.env.VERCEL_ENV === "production") return;
+const { n } = SELECT COUNT(*) FROM users;
+if (n > 0) return;  // so roda com tabela vazia
+```
+
+Duas travas impedem contas fake em produção: `VERCEL_ENV=production` desliga o
+seed, e ele só rodaria num banco totalmente vazio. O `scripts/remover-demo.mjs`
+existe para limpar as contas demo depois de demonstrações.
+
+### Como fazer produção parecer os prints
+
+| Opcao | Como | Quando usar |
+|---|---|---|
+| Deixar limpa | nada a fazer | produção real — empty states sao o comportamento correto |
+| Forcar seed no Neon | `vercel env pull` → rodar script com `DATABASE_URL` de prod inserindo as 7 contas demo (pula a trava `n>0` via INSERT direto); limpar depois com `scripts/remover-demo.mjs` | demo/apresentação |
+| Conteudo minimo real | criar sua conta + 1 evento/projeto pela UI | produção real que precisa parecer viva |
+
+Importante: merge/push levam **codigo**, nunca dados. O banco local nunca vai
+para a Vercel por `git push`.
+
 ## O que está mantido e o que foi adiado
 
 Mantido (mínimo de segurança): HTTPS, login, senha com hash, cookie `httpOnly`,
