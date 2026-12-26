@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b111b;
-  --color-surface: #171e2a;
-  --color-raised: #222c3c;
-  --color-fg: #f5f5f3;
-  --color-muted: #a8b2c3;
-  --color-line: rgba(255, 255, 255, 0.12);
+  --color-ink: #0b1020;
+  --color-surface: #131b2e;
+  --color-raised: #1c2640;
+  --color-fg: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-line: rgba(255, 255, 255, 0.08);
   --color-accent: #b2c2ff;
   --color-accent-strong: #d1dcff;
   --color-pink: #f9a8d4;
@@ -35,11 +35,12 @@
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, transform 0.1s;
   cursor: pointer;
 }
 .btn-primary:hover { opacity: 0.9; }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
 /* Botao secundario: outline, mais leve. */
 .btn-secondary {
@@ -54,12 +55,13 @@
   font-weight: 500;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
   cursor: pointer;
 }
+.btn-secondary:active { transform: scale(0.98); }
 .btn-secondary:hover {
   background: var(--color-raised);
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -82,6 +84,28 @@ summary::-webkit-details-marker {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Brilho radial que segue o cursor — so ativa com mouse (hover: hover). */
+@media (hover: hover) {
+  .ponte-glow { position: relative; }
+  .ponte-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 1rem;
+    background: radial-gradient(480px circle at var(--gx, 50%) var(--gy, 0%), rgba(178, 194, 255, 0.08), transparent 45%);
+  }
+}
+
+/* Overlay de transicao nao captura cliques — a pagina fica interativa durante a animacao. */
+::view-transition { pointer-events: none; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -128,20 +152,20 @@ body {
 
 /* A Ponte — identidade visual e escala de interface compartilhada */
 body {
-  background-image: radial-gradient(ellipse 1050px 520px at 25% 0%, #222340 0%, transparent 80%);
+  background-image: radial-gradient(ellipse 1050px 520px at 25% 0%, #141a35 0%, transparent 80%);
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
 ::selection { color: var(--color-fg); }
-.btn-primary, .btn-secondary { border-radius: 0.875rem; }
-.ponte-card { border-radius: 1.25rem; }
+.btn-primary, .btn-secondary { border-radius: 0.75rem; }
+.ponte-card { border-radius: 1rem; }
 .ponte-page-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
 .ponte-header { position: sticky; top: 0; z-index: 50; }
 .ponte-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-ink) 78%, transparent); backdrop-filter: blur(18px); }
 .ponte-section { padding-block: clamp(1.75rem, 4vw, 3rem); }
-.ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .95rem; padding: .3rem; background: var(--color-raised); }
-.ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .7rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }
-.ponte-segment a[aria-current] { background: rgba(255,255,255,.12); color: var(--color-fg); font-weight: 650; }
+.ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .75rem; padding: .3rem; background: var(--color-raised); }
+.ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .5rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }
+.ponte-segment a[aria-current] { background: rgba(255,255,255,.08); color: var(--color-fg); font-weight: 650; }
 .ponte-segment a:hover { color: var(--color-fg); }
 .ponte-shell { min-width: 0; }
 @media (min-width: 1280px) {

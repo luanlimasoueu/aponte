@@ -27,7 +27,7 @@ export function AppSidebar({ role, unreadMessages, unread }: { role: string; unr
       {entries.map((e) => {
         const base = e.href.split("?")[0];
         const active = path === base || path.startsWith(base + "/");
-        return <Link key={e.href} href={e.href} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${active ? "bg-accent/15 text-accent" : "text-muted hover:bg-raised hover:text-fg"}`}>
+        return <Link key={e.href} href={e.href} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-150 ${active ? "bg-accent/15 text-accent" : "text-muted hover:bg-raised hover:text-fg"}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={e.icon} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {e.label}{!!e.count && <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs text-ink">{e.count}</span>}
         </Link>;

@@ -1,22 +1,24 @@
 import type { ReactNode } from "react";
 
 const BADGE_COLORS: Record<string, string> = {
-  mentor: "border-accent/30 bg-accent/10 text-accent",
-  mentee: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  company: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  open_source: "border-sky-400/30 bg-sky-400/10 text-sky-300",
-  evento: "border-rose-400/30 bg-rose-400/10 text-rose-300",
-  vaga: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  mentor: "border-[rgba(59,130,246,0.32)] bg-[rgba(59,130,246,0.14)] text-[#93c5fd]",
+  mentee: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
+  company: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
+  open_source: "border-[rgba(14,165,233,0.32)] bg-[rgba(14,165,233,0.14)] text-[#7dd3fc]",
+  evento: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
+  vaga: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
   projeto: "border-line bg-raised text-muted",
-  pending: "border-line bg-raised text-muted",
-  active: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  online: "border-sky-400/30 bg-sky-400/10 text-sky-300",
-  in_person: "border-pink/30 bg-pink/10 text-pink",
-  hybrid: "border-violet/30 bg-violet/10 text-violet",
-  requested: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  approved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  waitlist: "border-line bg-raised text-muted",
-  revoked: "border-red-400/30 bg-red-400/10 text-red-300",
+  pending: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
+  active: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
+  online: "border-[rgba(14,165,233,0.32)] bg-[rgba(14,165,233,0.14)] text-[#7dd3fc]",
+  in_person: "border-[rgba(244,114,182,0.32)] bg-[rgba(244,114,182,0.14)] text-[#f9a8d4]",
+  hybrid: "border-[rgba(139,92,246,0.32)] bg-[rgba(139,92,246,0.14)] text-[#c4b5fd]",
+  requested: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
+  approved: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
+  waitlist: "border-[rgba(139,92,246,0.32)] bg-[rgba(139,92,246,0.14)] text-[#c4b5fd]",
+  declined: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
+  cancelled: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
+  revoked: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
 };
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -35,7 +37,7 @@ export const TYPE_LABELS: Record<string, string> = {
 export function Badge({ kind, label }: { kind: string; label?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${BADGE_COLORS[kind] ?? "border-line bg-raised text-muted"}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${BADGE_COLORS[kind] ?? "border-line bg-raised text-muted"}`}
     >
       {label ?? ROLE_LABELS[kind] ?? TYPE_LABELS[kind] ?? kind}
     </span>
@@ -53,7 +55,7 @@ export function SkillChips({ skills }: { skills: string }) {
       {items.map((s) => (
         <span
           key={s}
-          className="rounded-lg bg-raised px-2.5 py-1 text-xs text-fg/85"
+          className="rounded-md bg-raised px-2.5 py-1 text-xs text-fg/85"
         >
           {s}
         </span>
@@ -124,28 +126,27 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-export function Flash({ params }: { params: { msg?: string; error?: string } }) {
-  if (!params.msg && !params.error) return null;
+export { Flash } from "./flash-toast";
+
+const EMPTY_ICON = "M20 7v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7m18 0v-.5a1.5 1.5 0 0 0-1.5-1.5h-17A1.5 1.5 0 0 0 2 6.5V7m18 0-8.7 6.1a1 1 0 0 1-1.2 0L4 7";
+
+/** Estado vazio: texto simples ou card com icone + CTA quando `title`/`action` sao enviados. */
+export function Empty({ children, title, action, icon }: { children: ReactNode; title?: string; action?: ReactNode; icon?: string }) {
+  if (!title && !action) return <p className="text-sm text-muted/70 italic">{children}</p>;
   return (
-    <div
-      role={params.error ? "alert" : "status"}
-      className={`mb-4 rounded-md border px-4 py-3 text-sm ${
-        params.error
-          ? "border-red-400/30 bg-red-400/10 text-red-300"
-          : "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-      }`}
-    >
-      {params.error ?? params.msg}
+    <div className="ponte-card flex flex-col items-center border border-dashed border-line bg-surface/50 px-6 py-10 text-center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-muted/60">
+        <path d={icon ?? EMPTY_ICON} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {title && <p className="mt-3 text-sm font-semibold text-fg">{title}</p>}
+      <p className="mt-1 text-sm text-muted">{children}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted/70 italic">{children}</p>;
-}
-
 export const inputCls =
-  "touch-target w-full rounded-xl border border-line bg-ink/75 px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
+  "touch-target w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
 
 export const btnCls =
   "touch-target inline-flex items-center justify-center rounded-xl bg-fg px-4 py-2 text-sm font-semibold text-btn-text hover:opacity-90 transition-opacity cursor-pointer";

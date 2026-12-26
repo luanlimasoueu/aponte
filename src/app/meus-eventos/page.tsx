@@ -57,7 +57,11 @@ export default async function MeusEventosPage({ searchParams }: { searchParams: 
       {user.role !== "mentee" && <Link href="/eventos/novo" className={`${btnSecondaryCls} mb-6 mt-6`}>Criar evento</Link>}
       {user.role === "mentee" && <ParticipantEvents userId={user.id} returnTo="/meus-eventos" />}
       {user.role === "mentee" && events.length > 0 && <h2 className="mb-3 mt-8 text-lg font-semibold">Eventos que voce organiza</h2>}
-      {user.role === "mentee" && events.length === 0 ? null : events.length === 0 ? <Empty>Voce ainda nao cadastrou eventos.</Empty> : (
+      {user.role === "mentee" && events.length === 0 ? null : events.length === 0 ? (
+        <Empty title="Nenhum evento cadastrado" action={<Link href="/eventos/novo" className="btn-secondary">Criar evento</Link>}>
+          Quando voce criar um evento, as inscricoes aparecem aqui.
+        </Empty>
+      ) : (
         <ul className="space-y-4">
           {events.map((e) => {
             const list = regs.filter((r) => r.event_id === e.id);

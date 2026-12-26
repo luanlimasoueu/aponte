@@ -1,4 +1,5 @@
 import { SubmitButton } from "@/components/submit-button";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { TASK_STATUS, brDay, myOpenTasks } from "@/lib/project-tasks";
 import { personalImpact } from "@/lib/impact";
@@ -9,6 +10,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { presencePending } from "@/components/presence-actions";
+import { AnimatedNumber } from "@/components/animated-number";
+import { GlowCard } from "@/components/glow-card";
 import { MeetingItem } from "@/components/meeting-item";
 import { canConfirmMeeting, listMeetings, type Meeting } from "@/lib/meetings";
 import { eventTimeMs } from "@/lib/event-time";
@@ -105,25 +108,25 @@ function ImpactGrid({ impact, avg, count }: { impact: { key: string; label: stri
   const shown = impact.filter((i) => i.value > 0).slice(0, 4);
   if (shown.length === 0 && avg === null) return null;
   return (
-    <Card>
+    <GlowCard>
       <h2 className="font-semibold">Seu impacto</h2>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {shown.map((i) => (
           <div key={i.key}>
-            <p className="text-2xl font-bold tabular-nums">{i.value}</p>
+            <AnimatedNumber value={i.value} className="block text-2xl font-bold tabular-nums" />
             <p className="mt-0.5 text-xs text-muted">{i.label}</p>
             {i.note && <p className="mt-0.5 text-xs text-muted/60">{i.note}</p>}
           </div>
         ))}
         {avg !== null && (
           <div>
-            <p className="text-2xl font-bold tabular-nums">{avg.toLocaleString("pt-BR")}</p>
+            <p className="text-2xl font-bold tabular-nums"><AnimatedNumber value={Math.round(avg * 10) / 10} /></p>
             <p className="mt-0.5 text-xs text-muted">Avaliacao media</p>
             <p className="mt-0.5 text-xs text-muted/60">{count} avaliacoes</p>
           </div>
         )}
       </div>
-    </Card>
+    </GlowCard>
   );
 }
 
@@ -137,7 +140,7 @@ function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
   if (data.items.length === 0) return null;
   const headline = mentee ? "Para crescer na sua area:" : "Compativel com voce:";
   return (
-    <Card>
+    <GlowCard>
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">{title}</h2>
@@ -158,7 +161,7 @@ function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </GlowCard>
   );
 }
 
@@ -239,6 +242,7 @@ export default async function DashboardPage({
   const suggestions = await dashboardSuggestions(user);
 
   return (
+    <ViewTransition enter="auto" default="none">
     <div className="space-y-6 py-8">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="ponte-page-title font-bold">Olá, {user.name.split(" ")[0]}.</h1>
@@ -387,5 +391,6 @@ export default async function DashboardPage({
 
       <QuickLinks role={user.role} />
     </div>
+    </ViewTransition>
   );
 }

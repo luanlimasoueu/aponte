@@ -165,7 +165,7 @@ function MentorCard({
   m: MentorRow; match: MatchResult; hasCriteria: boolean; status?: string; ret: string; viewerRole: string | null; location: string; details: string[];
 }) {
   return (
-    <Card>
+    <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg hover:shadow-black/20">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
           <Avatar name={m.name} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { EventosTabs } from "@/components/eventos-tabs";
@@ -31,19 +32,18 @@ type EventRow = {
 
 const modalityLabel = { online: "Online", in_person: "Presencial", hybrid: "Híbrido" };
 
-function dayLabel(dateStr: string) {
+function dayParts(dateStr: string) {
   const d = new Date(eventTimeMs(dateStr));
   const today = new Date(eventTimeMs(eventNow()));
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
-  const after = new Date(today);
-  after.setDate(today.getDate() + 2);
 
-  const dayKey = (value: Date) => value.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-  if (dayKey(d) === dayKey(today)) return "Hoje";
-  if (dayKey(d) === dayKey(tomorrow)) return "Amanhã";
-  if (dayKey(d) === dayKey(after)) return d.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "America/Sao_Paulo" });
-  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+  const key = (v: Date) => v.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const weekday = d.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "America/Sao_Paulo" });
+  const full = d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
+  if (key(d) === key(today)) return { key: key(d), title: "Hoje", sub: weekday };
+  if (key(d) === key(tomorrow)) return { key: key(d), title: "Amanhã", sub: weekday };
+  return { key: key(d), title: full, sub: weekday };
 }
 
 export default async function EventosPage({
@@ -63,12 +63,12 @@ export default async function EventosPage({
   const fModality = sp.modality && sp.modality in modalityLabel ? sp.modality : "";
   const events = allEvents.filter((e) => !fModality || e.modality === fModality);
 
-  const grouped = new Map<string, EventRow[]>();
+  const grouped = new Map<string, { title: string; sub: string; events: EventRow[] }>();
   for (const e of events) {
-    const day = dayLabel(e.starts_at);
-    const list = grouped.get(day) ?? [];
-    list.push(e);
-    grouped.set(day, list);
+    const d = dayParts(e.starts_at);
+    const group = grouped.get(d.key) ?? { title: d.title, sub: d.sub, events: [] };
+    group.events.push(e);
+    grouped.set(d.key, group);
   }
 
   const chipHref = (modality: string) => {
@@ -86,6 +86,7 @@ export default async function EventosPage({
   ];
 
   return (
+    <ViewTransition enter="auto" default="none">
     <div className="space-y-6 py-10 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="ponte-page-title font-bold">Encontros</h1>
@@ -119,12 +120,21 @@ export default async function EventosPage({
       </nav>
 
       {events.length === 0 ? (
-        <Empty>{allEvents.length ? "Nenhum evento com estes filtros." : past ? "Nenhum encontro anterior." : "Nenhum evento marcado no momento."}</Empty>
+        <Empty
+          title={allEvents.length ? "Nenhum evento com estes filtros" : past ? "Nenhum encontro anterior" : "Nenhum evento marcado"}
+          action={user ? <Link href="/eventos/novo" className="btn-secondary">Criar evento</Link> : <Link href="/login" className="btn-secondary">Entrar para criar</Link>}
+        >
+          {allEvents.length
+            ? "Tente remover a modalidade selecionada para ver todos os eventos."
+            : past
+              ? "Os eventos anteriores aparecem aqui."
+              : "Quando alguem da rede publicar um encontro, ele aparece aqui."}
+        </Empty>
       ) : (
         <div className="space-y-8">
-          {[...grouped.entries()].map(([day, dayEvents]) => (
-            <DayGroup key={day} label={`${day} · ${dayEvents.length} ${dayEvents.length === 1 ? "evento" : "eventos"}`}>
-              {dayEvents.map((event) => (
+          {[...grouped.entries()].map(([key, group]) => (
+            <DayGroup key={key} title={group.title} sub={group.sub} count={group.events.length}>
+              {group.events.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
             </DayGroup>
@@ -132,5 +142,6 @@ export default async function EventosPage({
         </div>
       )}
     </div>
+    </ViewTransition>
   );
 }

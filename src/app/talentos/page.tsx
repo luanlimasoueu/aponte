@@ -134,7 +134,7 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
             <ul className="space-y-4">
               {results.map((t) => (
                 <li key={t.id}>
-                  <Card>
+                  <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg hover:shadow-black/20">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                       <div className="flex min-w-0 gap-3"><Avatar name={t.name} /><div className="min-w-0">
                         <Link href={`/pessoas/${t.id}`} className="text-lg font-semibold text-accent hover:underline">{t.name}</Link>

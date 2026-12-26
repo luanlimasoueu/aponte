@@ -22,7 +22,7 @@ export function EventCard({ event }: {
   const place = event.modality === "online" ? "Online" : [event.city, event.state].filter(Boolean).join(", ") || modalityLabel[event.modality];
   return (
     <Link href={`/eventos/${event.id}`} className="group block h-full rounded-[1.35rem]">
-      <article className="ponte-card flex h-full items-start gap-4 border border-line bg-surface p-4 transition-colors group-hover:border-accent/45 sm:gap-5 sm:p-5">
+      <article className="ponte-card flex h-full items-start gap-4 border border-line bg-surface p-4 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-accent/45 group-hover:shadow-lg group-hover:shadow-black/20 sm:gap-5 sm:p-5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted capitalize sm:text-sm">{day} · {time} · {place}</p>
           <h2 className="mt-2 text-lg font-bold leading-tight tracking-tight transition-colors group-hover:text-accent sm:text-xl">{event.title}</h2>

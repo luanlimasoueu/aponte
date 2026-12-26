@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { markNotificationsRead, openNotification } from "@/lib/edu-actions";
-import { messageTime } from "@/lib/messages";
+import { RelativeTime } from "@/components/relative-time";
 import { Empty, Flash, PageHeader, btnSecondaryCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
                 <SubmitButton className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border bg-surface px-5 py-3 text-left transition-colors hover:bg-raised ${n.read_at ? "border-line opacity-70" : "border-accent/40"}`}>
                   <span className="min-w-0">
                     <span className="block text-sm [overflow-wrap:anywhere]">{!n.read_at && <span className="sr-only">Nao lida: </span>}{n.body}</span>
-                    <span className="block text-xs text-muted">{messageTime(n.created_at)}</span>
+                    <RelativeTime date={n.created_at} className="block text-xs text-muted" />
                   </span>
                   <span className="shrink-0 text-sm text-accent">{n.link ? "Abrir" : n.read_at ? "" : "Marcar como lida"}</span>
                 </SubmitButton>
