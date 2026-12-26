@@ -1,3 +1,4 @@
+import { ChoiceField } from "@/components/choice-field";
 import { SubmitButton } from "@/components/submit-button";
 import { bareUrl } from "@/lib/url";
 import type { Metadata } from "next";
@@ -143,22 +144,20 @@ export default async function PerfilPage({
             <>
               <div className="space-y-6 group-has-[[value=conhecimentos]:not(:checked)]:hidden">
                 <Card className="space-y-5">
-                  <CheckGroup
+                  <ChoiceField
                     legend={isMentor ? "Ferramentas que você domina *" : "Ferramentas que você já conhece"}
-                    name="tools" options={TOOLS} selected={p.tools} columns={4}
-                  />
+                    name="tools" options={TOOLS} selected={p.tools} />
                   {!isMentor && (
                     <label className="flex items-center gap-2 text-sm text-muted">
                       <input type="checkbox" name="noTools" defaultChecked={!p.tools?.length && !!p.learnTools?.length} /> {NO_TOOLS}
                     </label>
                   )}
                   <Field label="Outras ferramentas"><input name="toolsOther" defaultValue={p.toolsOther} className={inputCls} /></Field>
-                  {!isMentor && <CheckGroup legend="Ferramentas que você quer aprender" name="learnTools" options={TOOLS} selected={p.learnTools} columns={4} />}
-                  <CheckGroup
+                  {!isMentor && <ChoiceField legend="Ferramentas que você quer aprender" name="learnTools" options={TOOLS} selected={p.learnTools} />}
+                  <ChoiceField
                     legend={isMentor ? "Tipos de projeto" : "Áreas de interesse"}
-                    name="areas" options={AREAS} selected={p.areas} columns={3}
-                  />
-                  {isMentor && <CheckGroup legend="Tipos de ajuda *" name="help" options={HELP_TYPES} selected={p.help} />}
+                    name="areas" options={AREAS} selected={p.areas} />
+                  {isMentor && <ChoiceField legend="Tipos de ajuda *" name="help" options={HELP_TYPES} selected={p.help} />}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <SelectField label={isMentor ? "Nível de experiência" : "Nível atual"} name="level" options={isMentor ? MENTOR_LEVELS : MENTEE_LEVELS} value={p.level} />
                     {isMentor && (

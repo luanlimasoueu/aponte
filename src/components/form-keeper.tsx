@@ -33,6 +33,7 @@ function restore(saved: Saved) {
       if (f) el.value = f.value;
     }
   }
+  form.dispatchEvent(new Event("ponte:form-restored"));
 }
 
 function load(): Saved | null {

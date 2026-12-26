@@ -1,3 +1,4 @@
+import { ChoiceField } from "@/components/choice-field";
 import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { getDb, getProfile, profileCompleteness, type Project } from "@/lib/db";
@@ -96,18 +97,18 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
           </label>
           <details open className="space-y-3">
             <summary className="cursor-pointer text-sm font-semibold">Ferramentas</summary>
-            <CheckGroup legend="Ferramentas do projeto" name="tools" options={TOOLS} selected={query.tools} />
+            <ChoiceField legend="Ferramentas do projeto" name="tools" options={TOOLS} selected={query.tools} />
             <label className="flex items-center gap-2 text-xs text-muted">
               <input type="checkbox" name="toolsRequired" defaultChecked={query.toolsRequired} /> Obrigatorio: conhecer ou querer aprender todas
             </label>
           </details>
           <details className="space-y-3" open={query.areas.length > 0}>
             <summary className="cursor-pointer text-sm font-semibold">Tipo de projeto</summary>
-            <CheckGroup legend="Areas" name="areas" options={AREAS} selected={query.areas} />
+            <ChoiceField legend="Areas" name="areas" options={AREAS} selected={query.areas} />
           </details>
           <details className="space-y-3" open={query.levels.length > 0}>
             <summary className="cursor-pointer text-sm font-semibold">Nivel</summary>
-            <CheckGroup legend="Niveis aceitos" name="levels" options={MENTEE_LEVELS} selected={query.levels} />
+            <ChoiceField legend="Niveis aceitos" name="levels" options={MENTEE_LEVELS} selected={query.levels} />
           </details>
           <details className="space-y-3" open={query.days.length + query.periods.length > 0}>
             <summary className="cursor-pointer text-sm font-semibold">Disponibilidade</summary>

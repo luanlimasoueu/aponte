@@ -1,3 +1,4 @@
+import { ChoiceField } from "@/components/choice-field";
 import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { getDb, getProfile, profileCompleteness } from "@/lib/db";
@@ -13,7 +14,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type MentorRow = { id: number; name: string; role: string; headline: string; bio: string; skills: string; mentees: number };
+type MentorRow = { id: number; name: string; role: string; headline: string; bio: string; skills: string; mentees: number; completed: number };
 
 export default async function MentoresPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
@@ -39,12 +40,14 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
         modality: val(sp, "modality", MODALITIES),
       };
   const q = val(sp, "q");
+  const historyOnly = val(sp, "historico") === "on";
   const like = `%${q}%`;
 
   const mentors = await db
     .prepare(
       `SELECT u.*,
-         (SELECT COUNT(*) FROM mentorships m WHERE m.mentor_id = u.id AND m.status = 'active') AS mentees
+         (SELECT COUNT(*) FROM mentorships m WHERE m.mentor_id = u.id AND m.status = 'active') AS mentees,
+         (SELECT COUNT(*) FROM mentorships m WHERE m.mentor_id = u.id AND m.status = 'completed') AS completed
        FROM users u
        WHERE u.role IN ('mentor','company') AND u.account_status = 'active'
          AND u.public_profile_consent = 1
@@ -53,6 +56,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
     .all(like, like, like, like) as unknown as MentorRow[];
 
   const scored = (await Promise.all(mentors
+    .filter((m) => !historyOnly || Number(m.completed) > 0)
     .map(async (m) => {
       const p = await getProfile(m.id);
       const match = matchMentor(query, {
@@ -66,7 +70,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
   const hasCriteria = results[0]?.match.criteria.some((c) => c.score !== null) ?? false;
 
   const activeFilters = query.tools.length + query.areas.length + query.help.length + query.days.length + query.periods.length
-    + (query.modality ? 1 : 0) + (query.experience !== "Qualquer" ? 1 : 0) + (q ? 1 : 0);
+    + (query.modality ? 1 : 0) + (query.experience !== "Qualquer" ? 1 : 0) + (q ? 1 : 0) + (historyOnly ? 1 : 0);
 
   const myStatus = new Map<number, string>();
   if (user?.role === "mentee") {
@@ -78,7 +82,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
   return (
     <div className="pb-10">
       <PageHeader eyebrow="Busca por compatibilidade" title="Encontre seu mentor">
-        Escolha o que voce quer aprender e quando pode estudar. Mostramos primeiro quem mais combina com voce.
+        Escolha o que você quer aprender. Mostramos primeiro os mentores que mais combinam com seus objetivos.
       </PageHeader>
       <Flash params={{ msg: val(sp, "msg") || undefined, error: val(sp, "error") || undefined }} />
       {own && (
@@ -89,36 +93,37 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
       )}
 
       <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
-        <FilterPanel active={activeFilters}><form key={JSON.stringify(query)} method="GET" action="/mentores" className="space-y-5 self-start rounded-lg border border-line bg-surface p-5" aria-label="Filtros de busca">
+        <FilterPanel active={activeFilters}><form key={JSON.stringify(query)} method="GET" action="/mentores" className="ponte-card space-y-4 self-start border border-line bg-surface p-4" aria-label="Filtros de busca">
           <input type="hidden" name="f" value="1" />
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Nome ou palavra-chave</span>
-            <input name="q" defaultValue={q} className={inputCls} />
+            <input name="q" defaultValue={q} placeholder="Nome ou habilidade" className={inputCls} />
           </label>
-          <details open className="space-y-3">
+          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="historico" defaultChecked={historyOnly} /> Com mentoria concluída</label>
+          <details open className="space-y-3 border-t border-line pt-3">
             <summary className="cursor-pointer text-sm font-semibold">Ferramentas</summary>
-            <CheckGroup legend="Ferramentas desejadas" name="tools" options={TOOLS} selected={query.tools} />
+            <ChoiceField legend="Ferramentas desejadas" name="tools" options={TOOLS} selected={query.tools} />
             <label className="flex items-center gap-2 text-xs text-muted">
-              <input type="checkbox" name="toolsRequired" defaultChecked={query.toolsRequired} /> Obrigatorio: o mentor precisa dominar todas
+              <input type="checkbox" name="toolsRequired" defaultChecked={query.toolsRequired} /> Exigir todas as ferramentas selecionadas
             </label>
           </details>
-          <details className="space-y-3" open={query.areas.length > 0}>
-            <summary className="cursor-pointer text-sm font-semibold">Tipo de projeto</summary>
-            <CheckGroup legend="Areas" name="areas" options={AREAS} selected={query.areas} />
+          <details className="space-y-3 border-t border-line pt-3" open={query.areas.length > 0}>
+            <summary className="cursor-pointer text-sm font-semibold">Área de interesse</summary>
+            <ChoiceField legend="Áreas" name="areas" options={AREAS} selected={query.areas} />
           </details>
-          <details className="space-y-3" open={query.help.length > 0}>
+          <details className="space-y-3 border-t border-line pt-3" open={query.help.length > 0}>
             <summary className="cursor-pointer text-sm font-semibold">Tipo de ajuda</summary>
-            <CheckGroup legend="Ajuda desejada" name="help" options={HELP_TYPES} selected={query.help} />
+            <ChoiceField legend="Ajuda desejada" name="help" options={HELP_TYPES} selected={query.help} />
           </details>
-          <details className="space-y-3" open={query.days.length + query.periods.length > 0}>
+          <details className="space-y-3 border-t border-line pt-3" open={query.days.length + query.periods.length > 0}>
             <summary className="cursor-pointer text-sm font-semibold">Disponibilidade</summary>
             <CheckGroup legend="Dias" name="days" options={WEEKDAYS} selected={query.days} />
             <CheckGroup legend="Periodos" name="periods" options={PERIODS} selected={query.periods} />
             <label className="flex items-center gap-2 text-xs text-muted">
-              <input type="checkbox" name="availabilityRequired" defaultChecked={query.availabilityRequired} /> Obrigatorio: precisa ter dia em comum
+              <input type="checkbox" name="availabilityRequired" defaultChecked={query.availabilityRequired} /> Exigir pelo menos um dia em comum
             </label>
           </details>
-          <SelectField label="Experiencia minima do mentor" name="experience" options={MENTOR_EXPERIENCE_FILTER} value={query.experience} placeholder="Qualquer" />
+          <SelectField label="Experiência mínima do mentor" name="experience" options={MENTOR_EXPERIENCE_FILTER} value={query.experience} placeholder="Qualquer" />
           <SelectField label="Modalidade" name="modality" options={MODALITIES} value={query.modality} placeholder="Qualquer" />
           <div className="flex gap-2">
             <button className="btn-primary flex-1">Buscar mentores</button>
@@ -175,6 +180,7 @@ function MentorCard({
         {hasCriteria && <MatchMeter percent={match.percent} />}
       </div>
       <div className="mt-3"><SkillChips skills={m.skills} /></div>
+      {Number(m.completed) > 0 && <p className="mt-3 text-xs font-medium text-emerald-300">Já concluiu mentoria na Ponte</p>}
       {hasCriteria && (
         <details className="mt-3 text-xs text-muted">
           <summary className="cursor-pointer font-medium">Ver cálculo</summary>

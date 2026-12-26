@@ -4,7 +4,8 @@ import { expectFitsMobile, MAIN } from "./helpers";
 test("duvidas frequentes: menu e rodape, assuntos, busca e envio por e-mail", async ({ browser }) => {
   const page = await (await browser.newContext({ baseURL: MAIN, viewport: { width: 1280, height: 800 } })).newPage();
   await page.goto("/sobre");
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Dúvidas frequentes" }).click();
+  await page.locator("#menu-mobile summary").click();
+  await page.locator("#menu-mobile").getByRole("link", { name: "Dúvidas frequentes" }).click();
   await expect(page).toHaveURL(/\/duvidas-frequentes$/);
   await expect(page.getByRole("heading", { level: 1, name: "Dúvidas frequentes" })).toBeVisible();
   await page.goto("/eventos");

@@ -9,10 +9,10 @@ export function DayGroup({
 }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">
+      <h2 className="mb-3 text-base font-semibold capitalize text-fg">
         {label}
       </h2>
-      <div className="grid gap-4 lg:grid-cols-2">{children}</div>
+      <div className="grid gap-3 md:grid-cols-2">{children}</div>
     </section>
   );
 }

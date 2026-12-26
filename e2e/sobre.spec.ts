@@ -36,7 +36,8 @@ test("pagina Quem somos: aberta a visitantes, pela pagina Sobre, pelo menu e pel
   await expect(page.getByText("Possui experiência como mentor voluntário na Generation Brasil")).toBeVisible();
 
   await page.goto("/eventos");
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Quem somos" }).click();
+  await page.locator("#menu-mobile summary").click();
+  await page.locator("#menu-mobile").getByRole("link", { name: "Quem somos" }).click();
   await expect(page).toHaveURL(/\/quem-somos$/);
 
   await page.goto("/eventos");

@@ -16,7 +16,7 @@ import { DeleteConfirm } from "@/components/delete-confirm";
 import { CancelEvent } from "@/components/cancel-event";
 import { Badge, Card, Flash, Avatar } from "@/components/ui";
 import { ColorBlock } from "@/components/color-block";
-import { eventEnded, eventStarted } from "@/lib/event-time";
+import { eventEnded, eventStarted, eventTimeMs } from "@/lib/event-time";
 import { EventInvites, InviteNotice } from "@/components/event-invites";
 import { myInvite } from "@/lib/event-invites";
 
@@ -77,10 +77,10 @@ export default async function EventoPage({
      ORDER BY r.id LIMIT 8`
   ).all(e.id) as unknown as { id: number; name: string }[];
 
-  const startDate = new Date(e.starts_at);
-  const endDate = new Date(e.ends_at);
-  const dateStr = startDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  const timeStr = `${startDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} — ${endDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const startDate = new Date(eventTimeMs(e.starts_at));
+  const endDate = new Date(eventTimeMs(e.ends_at));
+  const dateStr = startDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+  const timeStr = `${startDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })} — ${endDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`;
   const locStr = e.location
     ? `${e.location}${e.city ? ` — ${e.city}${e.state ? `/${e.state}` : ""}` : ""}`
     : "Online";
@@ -90,13 +90,13 @@ export default async function EventoPage({
   const bottomPad = canRegister ? "pb-32" : "pb-10";
 
   return (
-    <div className={`${bottomPad} lg:pb-10`}>
+    <div className={`pt-8 ${bottomPad} lg:pb-10`}>
       <Link href="/eventos" className="text-sm text-muted hover:text-fg">← Eventos</Link>
       <Flash params={sp} />
       <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_3fr]">
         {/* Coluna esquerda: visual + organizador + consentimentos */}
         <div className="space-y-4">
-          <ColorBlock id={e.id} className="h-[240px] lg:h-[360px]" />
+          <ColorBlock id={e.id} label={e.title} className="aspect-square w-full max-w-[420px]" />
           <div className="flex items-center gap-3">
             <Avatar name={e.organizer || e.owner_name} />
             <div>
@@ -140,7 +140,7 @@ export default async function EventoPage({
             {e.category && <Badge kind="projeto" label={e.category} />}
             {paid ? <Badge kind="projeto" label={formatPrice(e.price_cents)} /> : <Badge kind="projeto" label="Gratuito" />}
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{e.title}</h1>
+          <h1 className="ponte-page-title mt-3 font-bold">{e.title}</h1>
           {cancelledEvent && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300">Este evento foi cancelado pela organização.</p>}
           {draft && !rejected && <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-amber-200">Este evento aguarda a aprovação da administração. Só você vê esta página.</p>}
           {rejected && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300 [overflow-wrap:anywhere]">A administração recusou este evento. Motivo: {e.approval_note}</p>}

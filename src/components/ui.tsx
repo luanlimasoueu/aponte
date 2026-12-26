@@ -53,7 +53,7 @@ export function SkillChips({ skills }: { skills: string }) {
       {items.map((s) => (
         <span
           key={s}
-          className="rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs text-muted"
+          className="rounded-lg bg-raised px-2.5 py-1 text-xs text-fg/85"
         >
           {s}
         </span>
@@ -64,7 +64,7 @@ export function SkillChips({ skills }: { skills: string }) {
 
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <div id={id} className={`rounded-xl border border-line bg-surface p-5 ${className}`}>
+    <div id={id} className={`ponte-card border border-line bg-surface p-5 sm:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -73,7 +73,7 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
 /** Quadro recolhido: mostra so o titulo e abre o conteudo ao toque. Usado nos formularios do Painel. */
 export function FoldCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group rounded-xl border border-line bg-surface">
+    <details className="group ponte-card border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
         <h3 className="font-semibold">{title}</h3>
         <svg width="16" height="16" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0 text-muted transition-transform group-open:rotate-180"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
@@ -90,7 +90,7 @@ export function Avatar({ name, big = false }: { name: string; big?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 select-none items-center justify-center rounded-full bg-accent/15 font-semibold uppercase text-accent ${big ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
+      className={`flex shrink-0 select-none items-center justify-center rounded-full bg-accent/20 font-semibold uppercase text-accent ${big ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
     >
       {initials}
     </span>
@@ -118,7 +118,7 @@ export function Toggle({ name, label, hint, defaultChecked, value }: { name: str
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted">
+    <p className="text-xs font-medium tracking-wide text-muted">
       {children}
     </p>
   );
@@ -145,7 +145,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export const inputCls =
-  "touch-target w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
+  "touch-target w-full rounded-xl border border-line bg-ink/75 px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
 
 export const btnCls =
   "touch-target inline-flex items-center justify-center rounded-xl bg-fg px-4 py-2 text-sm font-semibold text-btn-text hover:opacity-90 transition-opacity cursor-pointer";
@@ -232,9 +232,9 @@ export function MatchMeter({ percent }: { percent: number }) {
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
   return (
-    <div className="py-6 md:py-10">
+    <div className="py-8 md:py-12">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+      <h1 className="ponte-page-title mt-2 font-bold">{title}</h1>
       {children && <div className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{children}</div>}
     </div>
   );

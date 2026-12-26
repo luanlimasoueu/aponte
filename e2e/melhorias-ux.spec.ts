@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { APROV, brt, DEMO_PASSWORD, expectFitsMobile, login, MAIN, openFold, sql, unique } from "./helpers";
+import { APROV, brt, DEMO_PASSWORD, expectFitsMobile, login, MAIN, sql, unique } from "./helpers";
 
 const id = async (email: string) => (await sql<{ id: number }>("main", "SELECT id FROM users WHERE email = ?", [email]))[0].id;
 

@@ -24,6 +24,6 @@ test("aprovacao manual: conta nova fica pendente ate a administracao aprovar", a
   await login(page, email, password);
   await expect(page).not.toHaveURL(/\/login/);
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Caio Pendente" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Olá, Caio" })).toBeVisible();
   await expectFitsMobile(page);
 });

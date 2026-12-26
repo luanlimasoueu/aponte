@@ -17,7 +17,8 @@ test("pagina Contatos: menu, rodape, envio para o e-mail da Ponte, recusa e limi
   await page.getByRole("navigation", { name: "Rodape" }).getByRole("link", { name: "Contatos" }).click();
   await expect(page).toHaveURL(/\/contatos$/);
   await page.goto("/eventos");
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Contatos" }).click();
+  await page.locator("#menu-mobile summary").click();
+  await page.locator("#menu-mobile").getByRole("link", { name: "Contatos" }).click();
   await expect(page).toHaveURL(/\/contatos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Fale com a gente" })).toBeVisible();
   const channels = page.getByRole("list", { name: "Nossos contatos" });

@@ -7,7 +7,7 @@ import { EventCard } from "@/components/event-card";
 import { DayGroup } from "@/components/day-group";
 import { Empty, Flash, inputCls } from "@/components/ui";
 import { ALL_EVENT_CATEGORIES } from "@/lib/catalog";
-import { eventNow } from "@/lib/event-time";
+import { eventNow, eventTimeMs } from "@/lib/event-time";
 
 export const dynamic = "force-dynamic";
 
@@ -34,31 +34,33 @@ type EventRow = {
 const modalityLabel = { online: "Online", in_person: "Presencial", hybrid: "Híbrido" };
 
 function dayLabel(dateStr: string) {
-  const d = new Date(dateStr);
-  const today = new Date();
+  const d = new Date(eventTimeMs(dateStr));
+  const today = new Date(eventTimeMs(eventNow()));
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   const after = new Date(today);
   after.setDate(today.getDate() + 2);
 
-  if (d.toDateString() === today.toDateString()) return "Hoje";
-  if (d.toDateString() === tomorrow.toDateString()) return "Amanhã";
-  if (d.toDateString() === after.toDateString()) return d.toLocaleDateString("pt-BR", { weekday: "long" });
-  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const dayKey = (value: Date) => value.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  if (dayKey(d) === dayKey(today)) return "Hoje";
+  if (dayKey(d) === dayKey(tomorrow)) return "Amanhã";
+  if (dayKey(d) === dayKey(after)) return d.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "America/Sao_Paulo" });
+  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
 }
 
 export default async function EventosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ msg?: string; error?: string; modality?: string; category?: string; city?: string }>;
+  searchParams: Promise<{ msg?: string; error?: string; modality?: string; category?: string; city?: string; periodo?: string }>;
 }) {
   const [sp, user] = await Promise.all([searchParams, getSessionUser()]);
   const db = getDb();
+  const past = sp.periodo === "anteriores";
   const allEvents = await db.prepare(
     `SELECT e.*, u.name AS owner_name,
       (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id AND r.status = 'approved') AS approved
      FROM events e JOIN users u ON u.id = e.owner_id
-     WHERE e.status = 'published' AND e.ends_at >= ? ORDER BY e.starts_at ASC`
+     WHERE e.status = 'published' AND e.ends_at ${past ? '<' : '>='} ? ORDER BY e.starts_at ${past ? 'DESC' : 'ASC'}`
   ).all(eventNow()) as unknown as EventRow[];
   const fModality = sp.modality && sp.modality in modalityLabel ? sp.modality : "";
   const fCategory = ALL_EVENT_CATEGORIES.includes(sp.category ?? "") ? sp.category! : "";
@@ -78,6 +80,7 @@ export default async function EventosPage({
 
   const chipHref = (modality: string) => {
     const params = new URLSearchParams();
+    if (past) params.set("periodo", "anteriores");
     if (modality) params.set("modality", modality);
     if (fCategory) params.set("category", fCategory);
     if (fCity) params.set("city", fCity);
@@ -92,16 +95,20 @@ export default async function EventosPage({
   ];
 
   return (
-    <div className="space-y-8 py-8">
+    <div className="space-y-6 py-10 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Encontros</h1>
-          <p className="mt-1 max-w-2xl text-muted">Aprenda junto com quem já fez o caminho.</p>
+          <h1 className="ponte-page-title max-w-2xl font-bold">Tem um lugar para você no próximo encontro.</h1>
+          <p className="mt-3 max-w-2xl text-base text-muted">Aprenda junto com quem já fez o caminho.</p>
         </div>
         {user && <Link href="/eventos/novo" className="btn-primary">Criar evento</Link>}
       </div>
       <Flash params={sp} />
       {user && <EventosTabs active="descobrir" />}
+      <nav className="ponte-segment" aria-label="Período dos eventos">
+        <Link href="/eventos" aria-current={!past ? "page" : undefined}>Próximos</Link>
+        <Link href="/eventos?periodo=anteriores" aria-current={past ? "page" : undefined}>Anteriores</Link>
+      </nav>
 
       <nav aria-label="Filtro rápido por modalidade" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
         <div className="flex gap-2">
@@ -124,7 +131,8 @@ export default async function EventosPage({
       </nav>
 
       <FilterPanel active={[fModality, fCategory, fCity].filter(Boolean).length}>
-        <form key={`${fModality}-${fCategory}-${fCity}`} method="GET" action="/eventos" aria-label="Filtros de eventos" className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-4">
+        <form key={`${fModality}-${fCategory}-${fCity}`} method="GET" action="/eventos" aria-label="Filtros de eventos" className="grid gap-3 ponte-card border border-line bg-surface p-4 sm:grid-cols-4">
+          {past && <input name="periodo" type="hidden" value="anteriores" />}
           <label className="space-y-1 text-sm"><span>Modalidade</span>
             <select name="modality" defaultValue={fModality} className={inputCls}><option value="">Todas</option>{Object.entries(modalityLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
@@ -136,13 +144,13 @@ export default async function EventosPage({
           </label>
           <div className="flex items-end gap-2">
             <button className="btn-primary">Filtrar</button>
-            <Link href="/eventos" className="btn-secondary">Limpar</Link>
+            <Link href={past ? "/eventos?periodo=anteriores" : "/eventos"} className="btn-secondary">Limpar</Link>
           </div>
         </form>
       </FilterPanel>
 
       {events.length === 0 ? (
-        <Empty>{allEvents.length ? "Nenhum evento com estes filtros." : "Nenhum evento marcado no momento."}</Empty>
+        <Empty>{allEvents.length ? "Nenhum evento com estes filtros." : past ? "Nenhum encontro anterior." : "Nenhum evento marcado no momento."}</Empty>
       ) : (
         <div className="space-y-8">
           {[...grouped.entries()].map(([day, dayEvents]) => (

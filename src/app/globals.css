@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #08101a;
-  --color-surface: #0f1923;
-  --color-raised: #151f2b;
-  --color-fg: #f5f5f2;
-  --color-muted: #aab2c3;
-  --color-line: rgba(255, 255, 255, 0.1);
-  --color-accent: #9db5ff;
-  --color-accent-strong: #c3d0ff;
+  --color-ink: #0b111b;
+  --color-surface: #171e2a;
+  --color-raised: #222c3c;
+  --color-fg: #f5f5f3;
+  --color-muted: #a8b2c3;
+  --color-line: rgba(255, 255, 255, 0.12);
+  --color-accent: #b2c2ff;
+  --color-accent-strong: #d1dcff;
   --color-pink: #f9a8d4;
   --color-violet: #c4b5fd;
   --color-btn-text: #10142a;
@@ -124,4 +124,26 @@ body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* A Ponte — identidade visual e escala de interface compartilhada */
+body {
+  background-image: radial-gradient(ellipse 1050px 520px at 25% 0%, #222340 0%, transparent 80%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+::selection { color: var(--color-fg); }
+.btn-primary, .btn-secondary { border-radius: 0.875rem; }
+.ponte-card { border-radius: 1.25rem; }
+.ponte-page-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
+.ponte-header { background: color-mix(in srgb, var(--color-ink) 78%, transparent); backdrop-filter: blur(18px); }
+.ponte-section { padding-block: clamp(1.75rem, 4vw, 3rem); }
+.ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .95rem; padding: .3rem; background: var(--color-raised); }
+.ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .7rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }
+.ponte-segment a[aria-current] { background: rgba(255,255,255,.12); color: var(--color-fg); font-weight: 650; }
+.ponte-segment a:hover { color: var(--color-fg); }
+.ponte-shell { min-width: 0; }
+@media (min-width: 1280px) {
+  .ponte-auth-shell { display: grid; grid-template-columns: 208px minmax(0,1fr); min-height: calc(100vh - 80px); }
+  .ponte-sidebar { position: sticky; top: 0; height: 100vh; align-self: start; overflow-y: auto; }
 }

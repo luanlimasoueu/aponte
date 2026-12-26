@@ -14,9 +14,9 @@ export function HelpWidget({ loggedIn }: { loggedIn: boolean }) {
   return (
     <>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-          className={`fixed right-5 z-30 cursor-pointer rounded-full bg-accent px-4 py-3 text-sm font-bold text-ink shadow-xl shadow-black/40 transition-colors hover:bg-accent-strong ${place}`}>
-          ? Tire sua dúvida
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="? Tire sua dúvida"
+          className={`fixed right-5 z-30 cursor-pointer rounded-full border border-line bg-raised px-3 py-2.5 text-sm font-semibold text-accent shadow-lg shadow-black/30 transition-colors hover:border-accent/50 ${place}`}>
+          <span aria-hidden="true">?</span><span className="sr-only sm:not-sr-only"> Tire sua dúvida</span>
         </button>
       )}
       <div role="dialog" aria-label="Dúvidas sobre a Ponte" hidden={!open}

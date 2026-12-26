@@ -455,10 +455,11 @@ export default async function DashboardPage({
     <div className="space-y-8 py-8">
       <div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-bold">{user.name}</h1>
+          <h1 className="ponte-page-title font-bold">Olá, {user.name.split(" ")[0]}.</h1>
           <Badge kind={user.role} />
         </div>
-        <p className="flex flex-wrap gap-x-4 text-sm">
+        <p className="mt-2 text-muted">Continue sua jornada na comunidade.</p>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
           <Link href="/perfil" className="touch-target inline-flex items-center text-accent hover:underline">Editar perfil e privacidade</Link>
           <Link href={`/pessoas/${user.id}`} className="touch-target inline-flex items-center text-accent hover:underline">Ver perfil publico</Link>
         </p>

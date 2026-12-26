@@ -1,3 +1,4 @@
+import { ChoiceField } from "@/components/choice-field";
 import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -5,7 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { createProject } from "@/lib/edu-actions";
 import { AREAS, DIFFICULTIES, MODALITIES, OPPORTUNITY_TYPES, PROJECT_KINDS, TOOLS, WEEKLY_HOURS } from "@/lib/catalog";
 import { ProjectKindVisibility } from "@/components/project-kind-visibility";
-import { Card, CheckGroup, Field, Flash, PageHeader, SelectField, btnCls, inputCls } from "@/components/ui";
+import { Card, Field, Flash, PageHeader, SelectField, btnCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Novo projeto — Ponte" };
@@ -42,8 +43,8 @@ export default async function NovoProjetoPage({ searchParams }: { searchParams: 
           <Field label="Ajuda que voce precisa (opcional)"><input name="help_needed" className={inputCls} /></Field>
         </Card>
         <Card className="space-y-4">
-          <CheckGroup legend="Ferramentas utilizadas *" name="tools" options={TOOLS} columns={4} />
-          <CheckGroup legend="Areas" name="areas" options={AREAS} columns={3} />
+          <ChoiceField legend="Ferramentas utilizadas *" name="tools" options={TOOLS} />
+          <ChoiceField legend="Areas" name="areas" options={AREAS} />
           <div className="grid gap-4 sm:grid-cols-3">
             <SelectField label="Nivel de dificuldade" name="difficulty" options={DIFFICULTIES} />
             <SelectField label="Tipo de oportunidade" name="opportunity_type" options={OPPORTUNITY_TYPES} />
