@@ -35,6 +35,7 @@ test("pagina Quem somos: aberta a visitantes, pela pagina Sobre, pelo menu e pel
   }
   await expect(page.getByText("Possui experiência como mentor voluntário na Generation Brasil")).toBeVisible();
 
+  await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto("/eventos");
   await page.locator("#menu-mobile summary").click();
   await page.locator("#menu-mobile").getByRole("link", { name: "Quem somos" }).click();

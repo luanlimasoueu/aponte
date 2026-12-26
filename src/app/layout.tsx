@@ -107,6 +107,7 @@ export default async function RootLayout({
     : 0;
   const unreadMessages = user ? await unreadMessageCount(user.id) : 0;
   const completeness = user ? Math.round(profileCompleteness(await getProfile(user.id), user.role) * 100) : 100;
+  const peopleHref = user?.role === "mentor" ? "/minha-rede?aba=mentorados" : user?.role === "company" ? "/talentos" : "/mentores";
   return (
     <html lang="pt-BR" className={geist.variable}>
       <body className="min-h-screen bg-ink font-sans text-fg antialiased">
@@ -170,7 +171,7 @@ export default async function RootLayout({
                       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                     </summary>
                     <nav aria-label="Minha conta" className="absolute right-0 top-8 z-40 flex max-h-[75vh] w-56 flex-col overflow-y-auto rounded-lg border border-line bg-surface p-2 text-sm shadow-2xl shadow-black/50">
-                      {accountNav(user.role).map((n) => (
+                      {accountNav(user.role).filter((n) => !["/dashboard", "/perfil", "/mensagens", peopleHref].includes(n.href)).map((n) => (
                         <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-muted transition-colors hover:bg-raised hover:text-fg">
                           {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
                         </Link>
@@ -197,7 +198,7 @@ export default async function RootLayout({
                 </>
               )}
             </div>
-            <div className={`flex items-center gap-3 ${user ? "xl:hidden" : ""}`}>
+            <div className="flex items-center gap-3 xl:hidden">
               {user && (
                 <Link href="/notificacoes" className="relative flex h-11 w-11 items-center justify-center rounded-md border border-line text-muted" aria-label={`Notificacoes${unread ? `, ${unread} nao lidas` : ""}`}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -217,7 +218,7 @@ export default async function RootLayout({
                       <>
                         <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted/70">{user.name}</p>
                         {accountNav(user.role).map((n) => (
-                          <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${["/dashboard", "/mensagens"].includes(n.href) ? "max-md:hidden" : ""}`}>
+                          <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${["/dashboard", "/mensagens", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
                             {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
                           </Link>
                         ))}
@@ -232,7 +233,7 @@ export default async function RootLayout({
                       </>
                     )}
                     {NAV.filter((n) => !user || (!ABOUT.includes(n.href) && !(user.role === "mentor" && n.href === "/mentores"))).map((n) => (
-                      <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${user && n.href === "/eventos" ? "max-md:hidden" : ""}`}>
+                      <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${user && ["/eventos", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
                         {n.label}
                       </Link>
                     ))}

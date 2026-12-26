@@ -3,6 +3,7 @@ import { expectFitsMobile, MAIN } from "./helpers";
 
 test("duvidas frequentes: menu e rodape, assuntos, busca e envio por e-mail", async ({ browser }) => {
   const page = await (await browser.newContext({ baseURL: MAIN, viewport: { width: 1280, height: 800 } })).newPage();
+  await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto("/sobre");
   await page.locator("#menu-mobile summary").click();
   await page.locator("#menu-mobile").getByRole("link", { name: "Dúvidas frequentes" }).click();

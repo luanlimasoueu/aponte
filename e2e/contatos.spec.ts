@@ -16,6 +16,7 @@ test("pagina Contatos: menu, rodape, envio para o e-mail da Ponte, recusa e limi
   await expect(footer.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/company/pessoas-e-pontes/");
   await page.getByRole("navigation", { name: "Rodape" }).getByRole("link", { name: "Contatos" }).click();
   await expect(page).toHaveURL(/\/contatos$/);
+  await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto("/eventos");
   await page.locator("#menu-mobile summary").click();
   await page.locator("#menu-mobile").getByRole("link", { name: "Contatos" }).click();
