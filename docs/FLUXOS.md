@@ -1,6 +1,8 @@
 # Fluxos e funcionalidades — Ponte
 
-Mapa dos fluxos do produto com as telas capturadas em `docs/screenshots/` (build de `main`, servidor local `:3000`, 2026-12-26). Prefixos: `d##` = desktop 1280px, `m##` = mobile/PWA 390px.
+Mapa dos fluxos do produto com as telas capturadas em `docs/screenshots/` (build de `main`, servidor local `:3000`, 2026-12-26). Prefixos: `d##` = desktop 1280px, `m##` = mobile/PWA 390px, `f##` = capturas de jornada (ação do usuário).
+
+**Visual:** `docs/screenshots/mapa-fluxos.html` — mapa interativo estilo wireframe com as telas conectadas por setas (abrir no browser, funciona via `file://`).
 
 ## Personas e entrada
 

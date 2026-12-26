@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ponte — mapa de fluxos (web + mobile)</title>
+<style>
+  :root { --ink:#0b1020; --surface:#131b2e; --raised:#1c2640; --fg:#f1f5f9; --muted:#94a3b8; --line:rgba(255,255,255,.08); --accent:#a5b4fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--fg); font:14px/1.5 system-ui,sans-serif; }
+  header.top { position:sticky; top:0; z-index:30; background:rgba(11,16,32,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:14px 24px; }
+  header.top h1 { margin:0; font-size:18px; }
+  header.top p { margin:2px 0 0; color:var(--muted); font-size:12px; }
+  .legend { display:flex; gap:14px; margin-top:8px; flex-wrap:wrap; }
+  .legend span { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:5px; }
+  .dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  #board { position:relative; padding:32px 40px 80px; }
+  svg#wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+  .journey { position:relative; z-index:1; margin-bottom:56px; }
+  .journey > h2 { font-size:15px; margin:0 0 4px; }
+  .journey > p { margin:0 0 18px; color:var(--muted); font-size:12px; }
+  .lane { display:flex; gap:26px; align-items:flex-start; overflow-x:auto; padding:10px 4px 20px; }
+  .node { flex:0 0 auto; width:260px; }
+  .node.m { width:150px; }
+  .node figure { margin:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:zoom-in; transition:border-color .15s, transform .15s; }
+  .node figure:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .node img { display:block; width:100%; height:190px; object-fit:cover; object-position:top; }
+  .node.m img { height:190px; }
+  .node figcaption { padding:8px 10px; }
+  .node .t { font-size:12px; font-weight:600; }
+  .node .s { font-size:11px; color:var(--muted); }
+  .tag { display:inline-block; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:1px 6px; border-radius:4px; margin-bottom:4px; }
+  .tag.web { background:rgba(165,180,252,.15); color:#a5b4fc; }
+  .tag.mob { background:rgba(110,231,183,.15); color:#6ee7b7; }
+  .tag.act { background:rgba(252,211,77,.15); color:#fcd34d; }
+  #zoom { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; cursor:zoom-out; }
+  #zoom img { max-width:96vw; max-height:96vh; border-radius:8px; }
+  #zoom.on { display:flex; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Ponte — mapa de fluxos</h1>
+  <p>Build de <code>main</code> (b3b50f7) · desktop 1280px + mobile/PWA 390px · clique numa tela para ampliar</p>
+  <div class="legend">
+    <span><i class="dot" style="background:#a5b4fc"></i> desktop</span>
+    <span><i class="dot" style="background:#6ee7b7"></i> mobile/PWA</span>
+    <span><i class="dot" style="background:#fcd34d"></i> ação do usuário</span>
+    <span>─▶ transição de tela</span>
+  </div>
+</header>
+<div id="board">
+<svg id="wires"></svg>
+
+<!-- ============ ONBOARDING ============ -->
+<section class="journey" id="j-onboard">
+  <h2>1 · Entrada — visitante → conta</h2>
+  <p>Home → login ou cadastro (1 checkbox) → termos pos-login → primeiro dashboard (empty states)</p>
+  <div class="lane">
+    <div class="node" id="n-d01"><figure><img src="d01-home.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Home</div><div class="s">/ · hero + próximos encontros</div></figcaption></figure></div>
+    <div class="node m" id="n-m01"><figure><img src="m01-home.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Home</div><div class="s">/ · mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-m05"><figure><img src="m05-menu-visitante.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Menu (visitante)</div><div class="s">hamburger — só existe no mobile</div></figcaption></figure></div>
+    <div class="node" id="n-d07"><figure><img src="d07-signup.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Cadastro</div><div class="s">/signup · papel + 1 checkbox</div></figcaption></figure></div>
+    <div class="node" id="n-f61"><figure><img src="f61-signup-termos.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Termos rolados + aceite</div><div class="s">consentimento no cadastro</div></figcaption></figure></div>
+    <div class="node" id="n-f63"><figure><img src="f63-primeiro-acesso.png" alt=""><figcaption><span class="tag web">web</span><div class="t">1º acesso</div><div class="s">/perfil 0% + banner e-mail + toast</div></figcaption></figure></div>
+    <div class="node" id="n-f63e"><figure><img src="f63-signup-erro-toast.png" alt=""><figcaption><span class="tag act">erro</span><div class="t">Signup c/ erro</div><div class="s">anti-timing → toast de erro</div></figcaption></figure></div>
+    <div class="node" id="n-d06"><figure><img src="d06-login.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Login</div><div class="s">/login</div></figcaption></figure></div>
+    <div class="node m" id="n-m02"><figure><img src="m02-login.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Login</div><div class="s">/login · mobile</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ DESCOBERTA ============ -->
+<section class="journey" id="j-explorar">
+  <h2>2 · Descoberta — catálogo público</h2>
+  <p>Timeline de eventos estilo Luma → detalhe do evento; mentores; projetos</p>
+  <div class="lane">
+    <div class="node" id="n-d10"><figure><img src="d10-eventos-timeline.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Eventos (timeline)</div><div class="s">/eventos · data + linha + dot</div></figcaption></figure></div>
+    <div class="node" id="n-d11"><figure><img src="d11-evento-detalhe.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Evento detalhe</div><div class="s">/eventos/[id]</div></figcaption></figure></div>
+    <div class="node" id="n-d08"><figure><img src="d08-mentores.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Mentores</div><div class="s">/mentores · cards</div></figcaption></figure></div>
+    <div class="node" id="n-d09"><figure><img src="d09-projetos.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Projetos</div><div class="s">/projetos</div></figcaption></figure></div>
+    <div class="node" id="n-d02"><figure><img src="d02-sobre.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Sobre</div><div class="s">/sobre</div></figcaption></figure></div>
+    <div class="node m" id="n-m03"><figure><img src="m03-eventos-timeline.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Eventos (timeline)</div><div class="s">/eventos · mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-m04"><figure><img src="m04-evento-detalhe.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Evento detalhe</div><div class="s">título antes da capa</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ FLUXO MENTORADA ============ -->
+<section class="journey" id="j-mentee">
+  <h2>3 · Mentorada — Maria</h2>
+  <p>Dashboard → buscar mentor → pedir mentoria · inscrever em evento (lgpd → pendente → aprovada) · mensagens</p>
+  <div class="lane">
+    <div class="node" id="n-d40"><figure><img src="d40-dash-mentorada.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Dashboard mentorada</div><div class="s">/dashboard · mentores + ações</div></figcaption></figure></div>
+    <div class="node" id="n-f01"><figure><img src="f01-evento-detalhe-inscricao.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Evento c/ inscrição</div><div class="s">vagas + aprovação do organizador</div></figcaption></figure></div>
+    <div class="node" id="n-f02"><figure><img src="f02-consentimento.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Consentimentos</div><div class="s">LGPD obrigatório + opcionais</div></figcaption></figure></div>
+    <div class="node" id="n-f03"><figure><img src="f03-inscricao-pendente.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Inscrição pendente</div><div class="s">badge âmbar + toast "enviada"</div></figcaption></figure></div>
+    <div class="node" id="n-f04"><figure><img src="f04-meus-eventos-pendente.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Meus eventos (inscritos)</div><div class="s">inscrição visível na aba</div></figcaption></figure></div>
+    <div class="node" id="n-d41"><figure><img src="d41-minha-rede-mentorada.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Minha rede</div><div class="s">mentores + Desconectar</div></figcaption></figure></div>
+    <div class="node" id="n-d42"><figure><img src="d42-minha-evolucao.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Minha evolução</div><div class="s">progresso da mentoria</div></figcaption></figure></div>
+    <div class="node" id="n-d43"><figure><img src="d43-aprendizado.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Aprendizado</div><div class="s">trilhas/materiais</div></figcaption></figure></div>
+    <div class="node" id="n-d44"><figure><img src="d44-meus-eventos-inscricoes.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Inscrições</div><div class="s">/meus-eventos aba Inscritos</div></figcaption></figure></div>
+    <div class="node" id="n-d45"><figure><img src="d45-meus-projetos.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Meus projetos</div><div class="s">/meus-projetos</div></figcaption></figure></div>
+    <div class="node" id="n-d46"><figure><img src="d46-perfil-mentorada.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Perfil público</div><div class="s">/perfil</div></figcaption></figure></div>
+    <div class="node" id="n-f41"><figure><img src="f41-form-mensagem.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Enviar mensagem</div><div class="s">perfil da mentora → details</div></figcaption></figure></div>
+    <div class="node" id="n-f43"><figure><img src="f43-caixa-maria.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Mensagens</div><div class="s">/mensagens · thread criada</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ FLUXO MENTOR ============ -->
+<section class="journey" id="j-mentor">
+  <h2>4 · Mentor — Carlos/Rita/Ana</h2>
+  <p>Dashboard → aprova inscrição · aceita mentoria (no Painel) · cria evento → toast → meus-eventos</p>
+  <div class="lane">
+    <div class="node" id="n-d20"><figure><img src="d20-dash-mentor.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Dashboard mentor</div><div class="s">impacto + rede + sugestões</div></figcaption></figure></div>
+    <div class="node" id="n-f20"><figure><img src="f20-pedido-joao.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Pedido de mentoria</div><div class="s">no Painel (Aceitar/Recusar)</div></figcaption></figure></div>
+    <div class="node" id="n-f21"><figure><img src="f21-mentoria-aceita.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Mentoria aceita</div><div class="s">→ toast/estado ativo</div></figcaption></figure></div>
+    <div class="node" id="n-d21"><figure><img src="d21-minha-rede-mentor.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Minha rede</div><div class="s">/minha-rede</div></figcaption></figure></div>
+    <div class="node" id="n-d22"><figure><img src="d22-mentorados.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Mentorados</div><div class="s">aba mentorados</div></figcaption></figure></div>
+    <div class="node" id="n-f10"><figure><img src="f10-aprovacao-pendente.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Inscrição pendente</div><div class="s">/meus-eventos · tabela</div></figcaption></figure></div>
+    <div class="node" id="n-f11"><figure><img src="f11-aprovada.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Aprovar inscrição</div><div class="s">→ "Confirmada"</div></figcaption></figure></div>
+    <div class="node" id="n-f12"><figure><img src="d24-evento-novo.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Criar evento</div><div class="s">/eventos/novo · mínimo</div></figcaption></figure></div>
+    <div class="node" id="n-f13"><figure><img src="f13-evento-novo-preenchido.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Form preenchido</div><div class="s">radio modalidade + link</div></figcaption></figure></div>
+    <div class="node" id="n-f14"><figure><img src="f14-evento-publicado-toast.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Publicar</div><div class="s">→ toast de sucesso</div></figcaption></figure></div>
+    <div class="node" id="n-f15"><figure><img src="f15-meus-eventos-novo.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Evento na lista</div><div class="s">/meus-eventos</div></figcaption></figure></div>
+    <div class="node" id="n-d23"><figure><img src="d23-meus-eventos-org.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Organizador</div><div class="s">inscritos · editar · excluir</div></figcaption></figure></div>
+    <div class="node" id="n-d25"><figure><img src="d25-encontros.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Encontros</div><div class="s">/encontros</div></figcaption></figure></div>
+    <div class="node" id="n-d27"><figure><img src="d27-notificacoes.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Notificações</div><div class="s">"há 2 horas" relativos</div></figcaption></figure></div>
+    <div class="node" id="n-d30"><figure><img src="d30-toast.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Toast flutuante</div><div class="s">canto inferior · auto-dismiss</div></figcaption></figure></div>
+    <div class="node" id="n-d31"><figure><img src="d31-dropdown-conta.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Menu da conta</div><div class="s">9 itens · sem dup da sidebar</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ FLUXO EMPRESA ============ -->
+<section class="journey" id="j-empresa">
+  <h2>5 · Empresa — TechCorp</h2>
+  <p>Dashboard → talentos → perfil → convite para a rede · encontros · oportunidades</p>
+  <div class="lane">
+    <div class="node" id="n-d60"><figure><img src="d60-dash-empresa.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Dashboard empresa</div><div class="s">/dashboard</div></figcaption></figure></div>
+    <div class="node" id="n-d61"><figure><img src="d61-talentos.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Talentos</div><div class="s">/talentos · cards</div></figcaption></figure></div>
+    <div class="node" id="n-f50"><figure><img src="f50-perfil-maria-convite.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Perfil da talento</div><div class="s">/pessoas/6 + form convite</div></figcaption></figure></div>
+    <div class="node" id="n-f51"><figure><img src="f51-convite-enviado.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Convidar para a rede</div><div class="s">→ "Convite enviado"</div></figcaption></figure></div>
+    <div class="node" id="n-d62"><figure><img src="d62-encontros-empresa.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Encontros</div><div class="s">reuniões propostas</div></figcaption></figure></div>
+    <div class="node" id="n-d63"><figure><img src="d63-oportunidades.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Oportunidades</div><div class="s">vagas publicadas</div></figcaption></figure></div>
+    <div class="node" id="n-d64"><figure><img src="d64-perfil-empresa.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Perfil empresa</div><div class="s">/perfil</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ MENSAGENS ============ -->
+<section class="journey" id="j-msg">
+  <h2>6 · Mensagens — ponta a ponta</h2>
+  <p>Maria escreve → thread aparece → Ana abre e responde</p>
+  <div class="lane">
+    <div class="node" id="n-f40"><figure><img src="f40-perfil-ana-msg.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Perfil da mentora</div><div class="s">/pessoas/1</div></figcaption></figure></div>
+    <div class="node" id="n-f42"><figure><img src="f42-mensagem-enviada.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Mensagem enviada</div><div class="s">textarea body → Enviar</div></figcaption></figure></div>
+    <div class="node" id="n-f44"><figure><img src="f44-caixa-ana.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Caixa da Ana</div><div class="s">/mensagens · thread nova</div></figcaption></figure></div>
+    <div class="node" id="n-f45"><figure><img src="f45-thread-ana.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Thread aberta</div><div class="s">/mensagens?c=N</div></figcaption></figure></div>
+    <div class="node" id="n-f46"><figure><img src="f46-resposta-ana.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Resposta enviada</div><div class="s">reply na thread</div></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- ============ MOBILE ============ -->
+<section class="journey" id="j-mobile">
+  <h2>7 · Mobile/PWA — inscrição no evento</h2>
+  <p>Bottom nav fixa → detalhe → consentimento sticky acima da nav → inscrito</p>
+  <div class="lane">
+    <div class="node m" id="n-m10"><figure><img src="m10-dash-mentorada.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Dashboard</div><div class="s">bottom nav 5 itens</div></figcaption></figure></div>
+    <div class="node m" id="n-m15"><figure><img src="m15-menu-logado.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Menu logado</div><div class="s">só itens fora da bottom nav</div></figcaption></figure></div>
+    <div class="node m" id="n-m11"><figure><img src="m11-minha-rede.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Minha rede</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-m12"><figure><img src="m12-evolucao.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Evolução</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-m13"><figure><img src="m13-meus-eventos.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Meus eventos</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-m14"><figure><img src="m14-perfil.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Perfil</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-f70"><figure><img src="f70-evento-mobile.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Evento detalhe</div><div class="s">título acima da capa</div></figcaption></figure></div>
+    <div class="node m" id="n-f71"><figure><img src="f71-barra-sticky-mobile.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Consentimento</div><div class="s">barra sticky sobre a nav</div></figcaption></figure></div>
+    <div class="node m" id="n-f72"><figure><img src="f72-inscrito-mobile.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Inscrito</div><div class="s">badge + toast mobile</div></figcaption></figure></div>
+  </div>
+</section>
+</div>
+
+<div id="zoom"><img src="" alt=""></div>
+<script>
+const wires = document.getElementById('wires');
+const edges = [
+  // onboarding
+  ["n-d01","n-d06"],["n-d01","n-d07"],["n-d01","n-m05"],["n-m01","n-m05"],
+  ["n-d07","n-f61"],["n-f61","n-f63"],["n-f61","n-f63e"],["n-d06","n-f63"],
+  // descoberta
+  ["n-d01","n-d10"],["n-d10","n-d11"],["n-d01","n-d08"],["n-d01","n-d09"],
+  ["n-m01","n-m03"],["n-m03","n-m04"],
+  // mentorada
+  ["n-d40","n-f01"],["n-f01","n-f02"],["n-f02","n-f03"],["n-f03","n-f04"],
+  ["n-d40","n-d41"],["n-d40","n-d42"],["n-d40","n-d43"],["n-d40","n-d45"],["n-d40","n-d46"],
+  ["n-d41","n-f41"],["n-f41","n-f43"],
+  // mentor
+  ["n-d20","n-f20"],["n-f20","n-f21"],["n-d20","n-d22"],["n-d20","n-d21"],
+  ["n-d23","n-f10"],["n-f10","n-f11"],["n-d20","n-f12"],["n-f12","n-f13"],["n-f13","n-f14"],["n-f14","n-f15"],
+  ["n-d20","n-d25"],["n-d20","n-d27"],["n-d20","n-d31"],
+  // empresa
+  ["n-d60","n-d61"],["n-d61","n-f50"],["n-f50","n-f51"],["n-d60","n-d62"],["n-d60","n-d63"],
+  // mensagens
+  ["n-f40","n-f41"],["n-f42","n-f43"],["n-f43","n-f44"],["n-f44","n-f45"],["n-f45","n-f46"],
+  // mobile
+  ["n-m10","n-m15"],["n-m10","n-f70"],["n-f70","n-f71"],["n-f71","n-f72"],
+  // cross-device
+  ["n-d40","n-m10"],["n-f03","n-f72"]
+];
+function draw() {
+  const board = document.getElementById('board');
+  const bb = board.getBoundingClientRect();
+  wires.setAttribute('viewBox', `0 0 ${bb.width} ${bb.height}`);
+  wires.setAttribute('width', bb.width); wires.setAttribute('height', bb.height);
+  wires.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a5b4fc"/></marker></defs>`;
+  for (const [a,b] of edges) {
+    const na = document.getElementById(a), nb = document.getElementById(b);
+    if (!na || !nb) continue;
+    const ra = na.getBoundingClientRect(), rb = nb.getBoundingClientRect();
+    const x1 = ra.right - bb.left, y1 = ra.top + ra.height/2 - bb.top;
+    const x2 = rb.left - bb.left, y2 = rb.top + rb.height/2 - bb.top;
+    const mx = (x1+x2)/2;
+    wires.innerHTML += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="rgba(165,180,252,.45)" stroke-width="1.5" marker-end="url(#ah)"/>`;
+  }
+}
+window.addEventListener('load', draw);
+window.addEventListener('resize', draw);
+document.querySelectorAll('.lane').forEach(l => l.addEventListener('scroll', draw));
+document.querySelectorAll('figure').forEach(f => f.addEventListener('click', () => {
+  const z = document.getElementById('zoom');
+  z.querySelector('img').src = f.querySelector('img').src;
+  z.classList.add('on');
+}));
+document.getElementById('zoom').addEventListener('click', e => e.currentTarget.classList.remove('on'));
+</script>
+</body>
+</html>
