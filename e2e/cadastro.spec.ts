@@ -27,7 +27,7 @@ test("cadastro: robo que envia rapido demais ou preenche o campo escondido e bar
     await page.locator("input[name=password]").fill("Robo@teste2026");
     await page.locator("input[name=confirmation]").fill("Robo@teste2026");
     await page.evaluate(() => {
-      for (const n of ["employment_terms", "code_of_conduct", "public_profile_consent"]) {
+      for (const n of ["employment_terms", "public_profile_consent"]) {
         const el = document.querySelector<HTMLInputElement>(`input[name=${n}]`);
         if (el) { el.disabled = false; el.checked = true; }
       }

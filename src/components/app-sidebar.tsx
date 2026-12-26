@@ -18,10 +18,8 @@ export function AppSidebar({ role, unreadMessages, unread }: { role: string; unr
   const entries = [
     { href: "/dashboard", label: "Início", icon: icons.home },
     { ...people, icon: icons.people },
-    { href: "/projetos", label: "Projetos", icon: icons.projects },
     { href: "/eventos", label: "Eventos", icon: icons.calendar },
     { href: "/mensagens", label: "Mensagens", icon: icons.messages, count: unreadMessages },
-    { href: "/notificacoes", label: "Notificações", icon: icons.bell, count: unread },
     { href: "/perfil", label: "Meu perfil", icon: icons.user },
   ];
   return <aside className="ponte-sidebar hidden border-r border-line bg-ink/40 px-3 py-7 xl:block">
@@ -34,12 +32,12 @@ export function AppSidebar({ role, unreadMessages, unread }: { role: string; unr
           {e.label}{!!e.count && <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs text-ink">{e.count}</span>}
         </Link>;
       })}
-      <details className="group rounded-xl">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted hover:bg-raised hover:text-fg"><span aria-hidden="true" className="w-5 text-center">⋯</span>Mais <span aria-hidden="true" className="ml-auto group-open:rotate-180">⌄</span></summary>
-        <div className="ml-5 space-y-1 border-l border-line pl-3 text-sm">
-          {[{href: "/oportunidades", label: "Oportunidades"}, {href: "/talentos", label: "Talentos"}, {href: "/empresas", label: "Empresas"}, {href: "/sobre", label: "Sobre"}, {href: "/duvidas-frequentes", label: "Dúvidas frequentes"}, {href: "/contatos", label: "Contatos"}].map((item) => <Link key={item.href} href={item.href} aria-current={path === item.href ? "page" : undefined} className="block rounded-lg px-2 py-2 text-muted hover:bg-raised hover:text-fg">{item.label}</Link>)}
-        </div>
-      </details>
+      {unread > 0 && (
+        <Link href="/notificacoes" aria-current={path === "/notificacoes" ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${path === "/notificacoes" ? "bg-accent/15 text-accent" : "text-muted hover:bg-raised hover:text-fg"}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={icons.bell} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          Notificações <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs text-ink">{unread}</span>
+        </Link>
+      )}
     </nav>
   </aside>;
 }

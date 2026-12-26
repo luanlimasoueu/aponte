@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { FilterPanel } from "@/components/filter-panel";
 import { EventosTabs } from "@/components/eventos-tabs";
 import { EventCard } from "@/components/event-card";
 import { DayGroup } from "@/components/day-group";
-import { Empty, Flash, inputCls } from "@/components/ui";
-import { ALL_EVENT_CATEGORIES } from "@/lib/catalog";
+import { Empty, Flash } from "@/components/ui";
 import { eventNow, eventTimeMs } from "@/lib/event-time";
 
 export const dynamic = "force-dynamic";
@@ -63,12 +61,7 @@ export default async function EventosPage({
      WHERE e.status = 'published' AND e.ends_at ${past ? '<' : '>='} ? ORDER BY e.starts_at ${past ? 'DESC' : 'ASC'}`
   ).all(eventNow()) as unknown as EventRow[];
   const fModality = sp.modality && sp.modality in modalityLabel ? sp.modality : "";
-  const fCategory = ALL_EVENT_CATEGORIES.includes(sp.category ?? "") ? sp.category! : "";
-  const fCity = (sp.city ?? "").trim();
-  const cities = [...new Set(allEvents.map((e) => e.city).filter(Boolean))].sort();
-  const events = allEvents.filter(
-    (e) => (!fModality || e.modality === fModality) && (!fCategory || e.category === fCategory) && (!fCity || e.city === fCity)
-  );
+  const events = allEvents.filter((e) => !fModality || e.modality === fModality);
 
   const grouped = new Map<string, EventRow[]>();
   for (const e of events) {
@@ -82,8 +75,6 @@ export default async function EventosPage({
     const params = new URLSearchParams();
     if (past) params.set("periodo", "anteriores");
     if (modality) params.set("modality", modality);
-    if (fCategory) params.set("category", fCategory);
-    if (fCity) params.set("city", fCity);
     const qs = params.toString();
     return `/eventos${qs ? `?${qs}` : ""}`;
   };
@@ -97,10 +88,7 @@ export default async function EventosPage({
   return (
     <div className="space-y-6 py-10 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="ponte-page-title max-w-2xl font-bold">Tem um lugar para você no próximo encontro.</h1>
-          <p className="mt-3 max-w-2xl text-base text-muted">Aprenda junto com quem já fez o caminho.</p>
-        </div>
+        <h1 className="ponte-page-title font-bold">Encontros</h1>
         {user && <Link href="/eventos/novo" className="btn-primary">Criar evento</Link>}
       </div>
       <Flash params={sp} />
@@ -129,25 +117,6 @@ export default async function EventosPage({
           })}
         </div>
       </nav>
-
-      <FilterPanel active={[fModality, fCategory, fCity].filter(Boolean).length}>
-        <form key={`${fModality}-${fCategory}-${fCity}`} method="GET" action="/eventos" aria-label="Filtros de eventos" className="grid gap-3 ponte-card border border-line bg-surface p-4 sm:grid-cols-4">
-          {past && <input name="periodo" type="hidden" value="anteriores" />}
-          <label className="space-y-1 text-sm"><span>Modalidade</span>
-            <select name="modality" defaultValue={fModality} className={inputCls}><option value="">Todas</option>{Object.entries(modalityLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          </label>
-          <label className="space-y-1 text-sm"><span>Categoria</span>
-            <select name="category" defaultValue={fCategory} className={inputCls}><option value="">Todas</option>{ALL_EVENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-          </label>
-          <label className="space-y-1 text-sm"><span>Cidade</span>
-            <select name="city" defaultValue={fCity} className={inputCls}><option value="">Todas</option>{cities.map((c) => <option key={c}>{c}</option>)}</select>
-          </label>
-          <div className="flex items-end gap-2">
-            <button className="btn-primary">Filtrar</button>
-            <Link href={past ? "/eventos?periodo=anteriores" : "/eventos"} className="btn-secondary">Limpar</Link>
-          </div>
-        </form>
-      </FilterPanel>
 
       {events.length === 0 ? (
         <Empty>{allEvents.length ? "Nenhum evento com estes filtros." : past ? "Nenhum encontro anterior." : "Nenhum evento marcado no momento."}</Empty>

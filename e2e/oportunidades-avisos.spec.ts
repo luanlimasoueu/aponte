@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, MAIL, MAIN, sql, unique, openFold } from "./helpers";
+import { login, MAIL, MAIN, sql, unique } from "./helpers";
 
 test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem quer, e limita o titulo", async ({ browser }) => {
   const ana = await (await browser.newContext({ baseURL: MAIN })).newPage();
@@ -9,16 +9,16 @@ test("oportunidade: avisa no sino quem tem skill em comum, e-mail so para quem q
   await sql("main", "UPDATE users SET email_network = 1 WHERE id = ?", [maria]);
   await sql("main", "UPDATE users SET email_network = 0 WHERE id = ?", [pedro]);
   try {
-    await ana.goto("/dashboard");
-    await openFold(ana, "Publicar oportunidade");
+    await ana.goto("/oportunidades");
+    await ana.locator("summary").filter({ hasText: "Publicar oportunidade" }).click();
     const form = ana.locator("form").filter({ has: ana.getByPlaceholder("Skills desejadas (vírgula)") });
 
     await form.locator("input[name=title]").fill("x".repeat(151));
     await form.getByRole("button", { name: "Publicar" }).click();
     await expect(ana.getByText("Titulo da oportunidade: use no maximo 150 caracteres")).toBeVisible();
 
-    await ana.goto("/dashboard");
-    await openFold(ana, "Publicar oportunidade");
+    await ana.goto("/oportunidades");
+    await ana.locator("summary").filter({ hasText: "Publicar oportunidade" }).click();
     const title = unique("Vaga de dados");
     await form.locator("input[name=title]").fill(title);
     await form.locator("select[name=type]").selectOption("vaga");

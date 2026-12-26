@@ -659,13 +659,14 @@ export async function respondCompanyInvite(formData: FormData) {
 export async function removeMentorship(formData: FormData) {
   const user = await me();
   const id = Number(formData.get("id"));
+  const ret = safeReturn(str(formData, "return"), "/dashboard");
   if (!formData.get("skip_review") && (await mentorshipReviewTarget(user.id, id))) {
     redirect(`/avaliar?mentoria=${id}&encerrar=1`);
   }
   await getDb()
     .prepare("DELETE FROM mentorships WHERE id = ? AND (mentor_id = ? OR mentee_id = ?)")
     .run(id, user.id, user.id);
-  back("/dashboard", "msg", "Conexao removida.");
+  back(ret, "msg", "Conexao removida.");
 }
 
 /** 2A: conclui a mentoria depois do 1o encontro concluido. Ela sai das ativas e o historico fica guardado. */

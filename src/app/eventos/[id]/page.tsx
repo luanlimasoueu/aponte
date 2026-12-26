@@ -94,8 +94,8 @@ export default async function EventoPage({
       <Link href="/eventos" className="text-sm text-muted hover:text-fg">← Eventos</Link>
       <Flash params={sp} />
       <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_3fr]">
-        {/* Coluna esquerda: visual + organizador + consentimentos */}
-        <div className="space-y-4">
+        {/* Coluna esquerda: visual + organizador + consentimentos — fica depois do titulo no mobile */}
+        <div className="space-y-4 order-2 lg:order-1">
           <ColorBlock id={e.id} label={e.title} className="aspect-square w-full max-w-[420px]" />
           <div className="flex items-center gap-3">
             <Avatar name={e.organizer || e.owner_name} />
@@ -127,8 +127,8 @@ export default async function EventoPage({
           )}
         </div>
 
-        {/* Coluna direita: informacoes + acao */}
-        <div>
+        {/* Coluna direita: informacoes + acao — primeiro no mobile */}
+        <div className="order-1 lg:order-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {live && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/90 px-2.5 py-0.5 text-xs font-semibold text-white">

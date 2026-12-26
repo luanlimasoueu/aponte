@@ -12,7 +12,7 @@ import { ReportForm } from "@/components/report-form";
 import { AttachmentList } from "@/components/attachments";
 import { canSeeResume, listAttachments } from "@/lib/attachments";
 import { MESSAGE_MAX, canMessageDirect, conversationBetween } from "@/lib/messages";
-import { Avatar, Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, inputCls } from "@/components/ui";
+import { Avatar, Badge, Card, Flash, SkillChips, TYPE_LABELS, inputCls } from "@/components/ui";
 import { ColorBlock } from "@/components/color-block";
 
 export const dynamic = "force-dynamic";
@@ -164,14 +164,17 @@ export default async function PessoaPage({
           </p>
         )}
         {otherViewer && (
-          <div className="mt-3 flex flex-wrap items-start gap-4">
-            <form action={blockUser}>
-              <input type="hidden" name="user_id" value={profile.id} />
-              <input type="hidden" name="return" value={ret} />
-              <SubmitButton name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</SubmitButton>
-            </form>
-            <ReportForm type="user" id={profile.id} ret={ret} />
-          </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer list-none text-xs text-muted hover:text-fg">···</summary>
+            <div className="mt-2 flex flex-wrap items-start gap-4">
+              <form action={blockUser}>
+                <input type="hidden" name="user_id" value={profile.id} />
+                <input type="hidden" name="return" value={ret} />
+                <SubmitButton name="decision" value={iBlocked ? "unblock" : "block"} className="cursor-pointer text-xs text-muted hover:text-red-300">{iBlocked ? "Desbloquear" : "Bloquear"}</SubmitButton>
+              </form>
+              <ReportForm type="user" id={profile.id} ret={ret} />
+            </div>
+          </details>
         )}
         {iBlocked && <p className="mt-2 text-xs text-muted">Você bloqueou esta pessoa. Ela não pode enviar mensagens, pedidos de contato nem convites para você.</p>}
             {canContact && !blocked && (
@@ -217,15 +220,10 @@ export default async function PessoaPage({
         </Card>
       )}
 
-      {profile.role === "mentee" && (
+      {profile.role === "mentee" && contributions.length > 0 && (
         <Card>
           <h2 className="font-semibold">Contribuicoes</h2>
-          {contributions.length === 0 ? (
-            <div className="mt-2">
-              <Empty>Nenhuma contribuicao publicada ainda.</Empty>
-            </div>
-          ) : (
-            <ul className="mt-4 space-y-4">
+          <ul className="mt-4 space-y-4">
               {contributions.map((c) => (
                 <li key={c.id} className="border-b border-line pb-4 last:border-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -267,46 +265,38 @@ export default async function PessoaPage({
                 </li>
               ))}
             </ul>
-          )}
         </Card>
       )}
 
-      {isMentorSide && (
-        <>
-          <Card>
-            <h2 className="font-semibold">Rede de mentorados ({network.length})</h2>
-            {network.length === 0 ? (
-              <div className="mt-2">
-                <Empty>Nenhum mentorado ativo ainda.</Empty>
-              </div>
-            ) : (
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {network.map((n) => (
-                  <li key={n.id}>
-                    <Link href={`/pessoas/${n.id}`} className="font-medium text-accent hover:underline">
-                      {n.name}
-                    </Link>
-                    <p className="text-xs text-muted">{n.headline}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          {opportunities.length > 0 && (
-            <Card>
-              <h2 className="font-semibold">Oportunidades publicadas</h2>
-              <ul className="mt-3 space-y-2">
-                {opportunities.map((o) => (
-                  <li key={o.id} className="text-sm">
-                    <Badge kind={o.type} label={TYPE_LABELS[o.type]} />{" "}
-                    <span className="font-medium">{o.title}</span>
-                    {o.description && <p className="mt-0.5 text-muted">{o.description}</p>}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </>
+      {isMentorSide && network.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Rede de mentorados ({network.length})</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {network.map((n) => (
+              <li key={n.id}>
+                <Link href={`/pessoas/${n.id}`} className="font-medium text-accent hover:underline">
+                  {n.name}
+                </Link>
+                <p className="text-xs text-muted">{n.headline}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {isMentorSide && opportunities.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Oportunidades publicadas</h2>
+          <ul className="mt-3 space-y-2">
+            {opportunities.map((o) => (
+              <li key={o.id} className="text-sm">
+                <Badge kind={o.type} label={TYPE_LABELS[o.type]} />{" "}
+                <span className="font-medium">{o.title}</span>
+                {o.description && <p className="mt-0.5 text-muted">{o.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );

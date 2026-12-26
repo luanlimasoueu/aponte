@@ -23,10 +23,7 @@ export default async function SignupPage({
           <Flash params={sp} />
         </div>
         <p className="mb-4 text-sm text-muted">
-          Mentores, mentorados e empresas podem se cadastrar.{" "}
-          {process.env.REQUIRE_APPROVAL === "1"
-            ? "A administracao confere cada cadastro. Voce entra assim que o seu for aprovado."
-            : "A conta e liberada na hora; depois, complete seu perfil para receber recomendacoes por compatibilidade."}
+          {process.env.REQUIRE_APPROVAL === "1" ? "A administracao confere cada cadastro." : "Complete seu perfil depois para receber sugestoes."}
         </p>
         <form action={registerAccount} className="space-y-3">
           <input type="hidden" name={SIGNUP_STARTED_FIELD} value={signupStartedAt()} />
@@ -68,20 +65,19 @@ export default async function SignupPage({
             <label htmlFor="confirmacao" className="block">Confirme a senha</label>
             <PasswordInput id="confirmacao" name="confirmation" autoComplete="new-password" minLength={8} />
           </div>
-          <TermsAccept>
+          <TermsAccept label={
+            <span>Li e aceito os <Link href="/termos" target="_blank" className="text-accent underline">Termos de Uso</Link> e o <Link href="/conduta" target="_blank" className="text-accent underline">Codigo de Conduta</Link>. A participacao na Ponte nao cria vinculo empregaticio.</span>
+          }>
             <TermsText />
           </TermsAccept>
+          <input type="hidden" name="code_of_conduct" value="on" />
           <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
-            <input name="code_of_conduct" type="checkbox" required className="mt-0.5" />
-            <span>Li e aceito o <Link href="/conduta" className="text-accent underline">Codigo de Conduta</Link>.</span>
+            <input name="public_profile_consent" type="checkbox" required className="mt-0.5" />
+            <span>Entendo que meu nome, resumo, bio, habilidades e contribuicoes ficam visiveis na comunidade.</span>
           </label>
           <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <input name="image_consent" type="checkbox" className="mt-0.5" />
-            <span>Autorizo o uso da minha imagem em registros e comunicacoes da Ponte. Esta autorizacao e opcional.</span>
-          </label>
-          <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
-            <input name="public_profile_consent" type="checkbox" required className="mt-0.5" />
-            <span>Estou ciente de que meu nome, resumo profissional, bio, habilidades, rede e contribuicoes podem ficar visiveis publicamente na comunidade. Posso alterar essa visibilidade mais tarde no meu perfil.</span>
+            <span>Autorizo o uso da minha imagem em registros da Ponte (opcional).</span>
           </label>
           <SubmitButton className={`${btnCls} w-full`}>
             Criar minha conta

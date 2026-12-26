@@ -1,30 +1,35 @@
 import { expect, test } from "@playwright/test";
-import { brt, login, MAIN, sql, unique, openFold } from "./helpers";
+import { brt, login, MAIN, sql, unique } from "./helpers";
 
 test("eventos pagos: valor validado, aprovacao obrigatoria e pagamento so para quem pediu inscricao", async ({ browser }) => {
   const title = unique("Evento pago");
   const carlos = await (await browser.newContext({ baseURL: MAIN })).newPage();
   await login(carlos, "carlos@ponte.dev");
-  const create = async (price: string) => {
-    await carlos.goto("/dashboard");
-    await openFold(carlos, "Criar evento");
-    const form = carlos.locator("form").filter({ has: carlos.locator("input[name=starts_at]") });
-    await form.locator("input[name=title]").fill(title);
-    await form.locator("select[name=modality]").selectOption("online");
-    await form.locator("input[name=starts_at]").fill(brt(24 * 60));
-    await form.locator("input[name=ends_at]").fill(brt(25 * 60));
-    await form.locator("input[name=online_url]").fill("meet.example.com/pago");
-    await expect(form.locator("input[name=price]")).toBeHidden();
-    await form.getByText("Pago", { exact: true }).click();
-    await form.locator("input[name=price]").fill(price);
-    await form.locator("input[name=payment_url]").fill("sympla.com.br/e2e-pago");
-    await form.locator("textarea[name=payment_info]").fill("Pix para a chave e2e@pix.dev");
-    await form.getByRole("button", { name: "Publicar evento" }).click();
-  };
-  await create("abc");
-  await expect(carlos.getByText("Valor do evento: informe um valor entre R$ 1,00 e R$ 5.000,00")).toBeVisible();
-  await create("50,00");
+  await carlos.goto("/eventos/novo");
+  const form = carlos.locator("form").filter({ has: carlos.locator("input[name=starts_at]") });
+  await form.locator("input[name=title]").fill(title);
+  await form.locator("input[name=starts_at]").fill(brt(24 * 60));
+  await form.locator("input[name=ends_at]").fill(brt(25 * 60));
+  await form.locator("input[name=online_url]").fill("meet.example.com/pago");
+  await form.getByRole("button", { name: "Publicar evento" }).click();
   await expect(carlos.getByText("Evento publicado e pronto para receber inscricoes.")).toBeVisible();
+  const [created] = await sql<{ id: number }>("main", "SELECT id FROM events WHERE title = ?", [title]);
+
+  await carlos.goto(`/meus-eventos/${created.id}/editar`);
+  await expect(carlos.locator("input[name=price]")).toBeHidden();
+  await carlos.getByText("Pago", { exact: true }).click();
+  await carlos.locator("input[name=price]").fill("abc");
+  await carlos.locator("input[name=payment_url]").fill("sympla.com.br/e2e-pago");
+  await carlos.locator("textarea[name=payment_info]").fill("Pix para a chave e2e@pix.dev");
+  await carlos.getByRole("button", { name: "Salvar alteracoes" }).click();
+  await expect(carlos.getByText("Valor do evento: informe um valor entre R$ 1,00 e R$ 5.000,00")).toBeVisible();
+  await carlos.goto(`/meus-eventos/${created.id}/editar`);
+  await carlos.getByText("Pago", { exact: true }).click();
+  await carlos.locator("input[name=price]").fill("50,00");
+  await carlos.locator("input[name=payment_url]").fill("sympla.com.br/e2e-pago");
+  await carlos.locator("textarea[name=payment_info]").fill("Pix para a chave e2e@pix.dev");
+  await carlos.getByRole("button", { name: "Salvar alteracoes" }).click();
+  await expect.poll(async () => Number((await sql<{ price_cents: number }>("main", "SELECT price_cents FROM events WHERE id = ?", [created.id]))[0].price_cents)).toBe(5000);
   const [ev] = await sql<{ id: number; price_cents: number; require_approval: number }>("main", "SELECT id, price_cents, require_approval FROM events WHERE title = ?", [title]);
   expect(Number(ev.price_cents)).toBe(5000);
   expect(Number(ev.require_approval)).toBe(1);

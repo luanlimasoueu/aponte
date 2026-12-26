@@ -12,7 +12,7 @@ test("minha evolucao: so o proprio mentorado ve, e o admin ve a mesma evolucao",
     const page = await (await browser.newContext({ baseURL: MAIN })).newPage();
     await login(page, "pedro@email.com");
     await page.goto("/dashboard");
-    await page.getByRole("link", { name: "Ver minha evolucao →" }).click();
+    await page.getByRole("link", { name: "Minha evolucao" }).click();
     await expect(page).toHaveURL(/\/minha-evolucao$/);
     await expect(page.getByRole("heading", { name: "Minha evolucao" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Numeros da evolucao" }).locator("li")).toHaveCount(7);
@@ -37,7 +37,7 @@ test("minha evolucao do mentor: propria evolucao e mentorados, e o admin ve a me
   const page = await (await browser.newContext({ baseURL: MAIN })).newPage();
   await login(page, "carlos@ponte.dev");
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Ver minha evolucao →" }).click();
+  await page.getByRole("link", { name: "Minha evolucao" }).click();
   await expect(page).toHaveURL(/\/minha-evolucao$/);
   await expect(page.getByRole("list", { name: "Numeros da evolucao" }).locator("li")).toHaveCount(7);
   const mentored = page.getByRole("region", { name: /Meus mentorados/ });
@@ -61,7 +61,7 @@ test("minha evolucao da empresa: propria evolucao e rede, e o admin ve a mesma",
   const page = await (await browser.newContext({ baseURL: MAIN })).newPage();
   await login(page, "contato@techcorp.dev");
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Ver minha evolucao →" }).click();
+  await page.getByRole("link", { name: "Minha evolucao" }).click();
   await expect(page).toHaveURL(/\/minha-evolucao$/);
   await expect(page.getByRole("list", { name: "Numeros da evolucao" }).locator("li")).toHaveCount(7);
   await expect(page.getByRole("img", { name: "Evolucao nos ultimos 12 meses" })).toBeVisible();

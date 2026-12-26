@@ -4,10 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { completeMentorship, respondMentorInvite } from "@/lib/actions";
+import { completeMentorship, removeMentorship, respondMentorInvite, createMentee } from "@/lib/actions";
 import { listMeetings } from "@/lib/meetings";
 import { PersonMeetings } from "@/components/meeting-item";
-import { Badge, Card, Empty, Flash, PageHeader, ROLE_LABELS, btnCls, btnSecondaryCls } from "@/components/ui";
+import { PASSWORD_HINT } from "@/lib/password-policy";
+import { Badge, Card, Empty, Flash, PageHeader, ROLE_LABELS, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Minha rede — Ponte" };
@@ -51,9 +52,21 @@ export default async function MinhaRedePage({ searchParams }: { searchParams: Pr
     <div className="pb-10">
       <PageHeader eyebrow="Minha conta" title="Minha rede" />
       <Flash params={sp} />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         {tab === "mentorados" && user.role !== "mentee" && <Link href="/talentos" className={btnCls}>Buscar mentorados</Link>}
         {tab === "mentores" && user.role !== "mentor" && <Link href="/mentores" className={btnCls}>Buscar mentores</Link>}
+        {tab === "mentorados" && user.role === "mentor" && (
+          <details className="group">
+            <summary className={`${btnSecondaryCls} cursor-pointer list-none`}>Adicionar mentorado</summary>
+            <form action={createMentee} className="mt-3 space-y-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs text-muted">O acesso sera criado com uma senha temporaria. No primeiro login, a pessoa devera trocá-la.</p>
+              <input name="name" required minLength={2} placeholder="Nome completo" className={inputCls} />
+              <input name="email" type="email" required placeholder="email@exemplo.com" className={inputCls} />
+              <input name="temporary_password" type="password" minLength={8} required placeholder="Senha temporária" title={PASSWORD_HINT} className={inputCls} />
+              <SubmitButton className={btnSecondaryCls}>Criar e vincular mentorado</SubmitButton>
+            </form>
+          </details>
+        )}
       </div>
       <div role="tablist" className="mb-6 flex gap-2 border-b border-line">
         {tabs.map((t) => (
@@ -99,6 +112,17 @@ export default async function MinhaRedePage({ searchParams }: { searchParams: Pr
                   </form>
                 )}
                 {p.status === "active" && <PersonMeetings meetings={meetings} kind={p.kind} linkId={p.mid} userId={user.id} returnTo={ret} />}
+                {p.kind === "mentorship" && p.status === "active" && (
+                  <details className="mt-2 open:w-full">
+                    <summary className="cursor-pointer list-none text-xs text-muted hover:text-red-300">Desconectar</summary>
+                    <form action={removeMentorship} data-no-keep className="mt-2 space-y-3 rounded-md border border-red-400/30 bg-red-400/5 p-3">
+                      <input type="hidden" name="id" value={p.mid} />
+                      <input type="hidden" name="return" value={ret} />
+                      <p className="text-sm text-muted">A mentoria com {p.name} sai da sua rede e os encontros marcados sao apagados. Nao da para desfazer.</p>
+                      <SubmitButton className="rounded-md bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600">Sim, desconectar</SubmitButton>
+                    </form>
+                  </details>
+                )}
               </Card>
             </li>
           ))}

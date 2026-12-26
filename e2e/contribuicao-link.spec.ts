@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { login, MAIN, sql, unique, openFold } from "./helpers";
+import { login, MAIN, sql, unique } from "./helpers";
 
 test("link da contribuicao: recusa formatos perigosos e mostra o dominio no perfil", async ({ browser }) => {
   const page = await (await browser.newContext({ baseURL: MAIN })).newPage();
   await login(page, "maria@email.com");
   const add = async (title: string, url: string) => {
-    await page.goto("/dashboard");
-    await openFold(page, "Minhas contribuicoes");
+    await page.goto("/perfil");
+    await page.locator("label").filter({ hasText: "Conta" }).first().click();
     const form = page.locator("form").filter({ has: page.locator("select[name=type] option[value=open_source]") });
     await form.locator("input[name=title]").fill(title);
     await form.locator("input[name=url]").fill(url);

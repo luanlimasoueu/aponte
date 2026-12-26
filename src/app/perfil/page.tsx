@@ -7,9 +7,10 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getProfile, profileCompleteness } from "@/lib/db";
 import { saveDetailedProfile } from "@/lib/edu-actions";
-import { deleteAccount, updateProfilePrivacy, setImpactVisibility } from "@/lib/actions";
+import { deleteAccount, updateProfilePrivacy, setImpactVisibility, addContribution, deleteContribution } from "@/lib/actions";
 import { personalImpact } from "@/lib/impact";
 import { ImpactGrid } from "@/components/impact";
+import { getDb } from "@/lib/db";
 import {
   AREAS, COMPANY_TYPES, HELP_TYPES, MENTEE_LEVELS, MENTOR_LEVELS, MODALITIES, NO_TOOLS, PERIODS, SECTORS,
   SESSION_DURATIONS, TOOLS, UFS, WEEKDAYS, WEEKLY_HOURS,
@@ -18,7 +19,7 @@ import { AttachmentList, UploadForm } from "@/components/attachments";
 import { listAttachments } from "@/lib/attachments";
 import { signatureFont } from "@/lib/fonts";
 import { SocialField } from "@/components/social-field";
-import { Avatar, Card, CheckGroup, Field, Flash, SelectField, Toggle, inputCls } from "@/components/ui";
+import { Avatar, Badge, Card, CheckGroup, Field, Flash, SelectField, Toggle, TYPE_LABELS, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Meu perfil — Ponte" };
@@ -39,6 +40,12 @@ export default async function PerfilPage({
   const isMentor = user.role === "mentor";
   const impact = await personalImpact(user.id, user.role);
   const showImpact = !!p.show_impact;
+  const contributions = user.role === "mentee"
+    ? (await getDb().prepare(
+        `SELECT c.*, (SELECT COUNT(*) FROM endorsements e WHERE e.contribution_id = c.id) AS endorsements
+         FROM contributions c WHERE c.user_id = ? ORDER BY c.created_at DESC`
+      ).all(user.id) as unknown as { id: number; title: string; type: string; url: string; endorsements: number }[])
+    : [];
 
   return (
     <div className="group pb-10">
@@ -221,6 +228,35 @@ export default async function PerfilPage({
               <SubmitButton className="btn-secondary">Salvar permissões</SubmitButton>
             </form>
           </Card>
+          {user.role === "mentee" && (
+            <Card>
+              <h2 className="font-semibold">Contribuicoes</h2>
+              <p className="mt-1 text-xs text-muted">Projetos, PRs e palestras — visiveis no seu perfil publico.</p>
+              <form action={addContribution} className="mt-3 space-y-3">
+                <input name="title" required maxLength={150} placeholder="Título da contribuição" className={inputCls} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input name="url" type="text" inputMode="url" maxLength={500} placeholder="Link (opcional)" aria-label="Link da contribuição" className={inputCls} />
+                  <select name="type" className={inputCls}>
+                    <option value="projeto">Projeto</option>
+                    <option value="open_source">Open source</option>
+                    <option value="evento">Evento / palestra</option>
+                  </select>
+                </div>
+                <textarea name="description" rows={2} maxLength={1000} placeholder="O que você fez?" className={inputCls} />
+                <SubmitButton className="btn-secondary">Publicar contribuicao</SubmitButton>
+              </form>
+              {contributions.length > 0 && (
+                <ul className="mt-4 space-y-2">
+                  {contributions.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between rounded-lg bg-raised px-3 py-2 text-sm">
+                      <span><Badge kind={c.type} label={TYPE_LABELS[c.type] ?? c.type} /> {c.title}</span>
+                      <form action={deleteContribution}><input type="hidden" name="id" value={c.id} /><SubmitButton className="text-xs text-muted/60 hover:text-red-400">remover</SubmitButton></form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
           <Card>
             <h2 className="font-semibold">Currículo e arquivos</h2>
             <p className="mt-1 text-xs text-muted">O currículo aparece só para quem tem mentoria ou projeto ativo.</p>

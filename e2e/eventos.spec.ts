@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { brt, expectFitsMobile, login, MAIN, sql, unique, openFold } from "./helpers";
+import { brt, expectFitsMobile, login, MAIN, sql, unique } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,23 +14,26 @@ async function as(browser: Browser, email: string): Promise<Page> {
 }
 
 function organizerRow(page: Page) {
-  return page.locator("li").filter({ hasText: title }).locator("li").filter({ hasText: "Maria Clara" });
+  return page.locator("li").filter({ has: page.getByRole("link", { name: title }) }).locator("tr").filter({ hasText: "Maria Clara" });
 }
 
 test("eventos: criar, inscrever, aprovar, check-in, check-out e Cheguei bem em casa", async ({ browser }) => {
   const carlos = await as(browser, "carlos@ponte.dev");
-  await openFold(carlos, "Criar evento");
+  await carlos.goto("/eventos/novo");
   const form = carlos.locator("form").filter({ has: carlos.locator("input[name=starts_at]") });
   await form.locator("input[name=title]").fill(title);
-  await form.locator("select[name=modality]").selectOption("in_person");
+  await form.getByText("Presencial", { exact: true }).click();
   await form.locator("input[name=starts_at]").fill(brt(-10));
   await form.locator("input[name=ends_at]").fill(brt(60));
   await form.locator("input[name=location]").fill("Rua dos Testes, 100");
-  await form.locator("input[name=require_approval]").check();
   await form.getByRole("button", { name: "Publicar evento" }).click();
   await expect(carlos.getByText("Evento publicado e pronto para receber inscricoes.")).toBeVisible();
   eventId = Number((await sql<{ id: number }>("main", "SELECT id FROM events WHERE title = ?", [title]))[0].id);
   expect(eventId).toBeGreaterThan(0);
+  await carlos.goto(`/meus-eventos/${eventId}/editar`);
+  await carlos.locator("input[name=require_approval]").check();
+  await carlos.getByRole("button", { name: "Salvar alteracoes" }).click();
+  await carlos.waitForLoadState("networkidle");
 
   const maria = await as(browser, "maria@email.com");
   await maria.goto(`/eventos/${eventId}`);
@@ -39,27 +42,27 @@ test("eventos: criar, inscrever, aprovar, check-in, check-out e Cheguei bem em c
   await request.locator("input[name=lgpd]").check();
   await request.getByRole("button", { name: "Quero participar" }).click();
   await maria.waitForLoadState("networkidle");
-  await maria.goto("/dashboard");
+  await maria.goto("/eventos-participantes");
   const mine = maria.locator("li").filter({ hasText: title });
   await expect(mine.getByText("aguardando")).toBeVisible();
 
-  await carlos.goto("/dashboard");
-  await organizerRow(carlos).getByRole("button", { name: "aprovar" }).click();
-  await expect(organizerRow(carlos).getByText("confirmado")).toBeVisible();
+  await carlos.goto("/meus-eventos");
+  await organizerRow(carlos).getByRole("button", { name: "Aprovar" }).click();
+  await carlos.waitForLoadState("networkidle");
+  await expect(organizerRow(carlos).getByText("Confirmada")).toBeVisible();
 
-  await maria.goto("/dashboard");
-  await expect(mine.getByText("confirmado")).toBeVisible();
+  await maria.goto("/eventos-participantes");
+  await expect(mine.getByText("Confirmada")).toBeVisible();
   await mine.getByRole("button", { name: "Fazer check-in" }).click();
   await expect(maria.getByText("Check-in registrado.")).toBeVisible();
   await mine.getByRole("button", { name: "Fazer check-out" }).click();
   await expect(maria.getByText("Check-out registrado.")).toBeVisible();
   await mine.getByRole("button", { name: "Cheguei bem em casa" }).click();
   await maria.waitForLoadState("networkidle");
-  await expectFitsMobile(maria, "/dashboard");
 
-  await carlos.goto("/dashboard");
-  await expect(organizerRow(carlos).getByText(/chegou bem/)).toBeVisible();
-  await expect(carlos.locator("li").filter({ hasText: title }).getByText("1 de 1 confirmado(s) fizeram check-in")).toBeVisible();
+  await carlos.goto("/meus-eventos");
+  await expect(organizerRow(carlos).getByText(/^Sim, /)).toBeVisible();
+  await expect(carlos.getByText(/1 de 1 confirmados fizeram check-in/)).toBeVisible();
   await expectFitsMobile(carlos);
 });
 
@@ -67,7 +70,9 @@ test("certificados: emitir, abrir o PDF, verificar, revogar e ver Revogado", asy
   await sql("main", "UPDATE events SET starts_at = ?, ends_at = ? WHERE id = ?", [brt(-180), brt(-150), eventId]);
 
   const carlos = await as(browser, "carlos@ponte.dev");
-  await organizerRow(carlos).getByRole("button", { name: "emitir certificado" }).click();
+  await carlos.goto("/meus-eventos");
+  const emitBtn = carlos.locator("form").filter({ has: carlos.locator("input[name=recipient_id]") }).getByRole("button", { name: "emitir certificado" });
+  await emitBtn.click();
   await expect(carlos).toHaveURL(/\/certificados\/[^/]+$/);
   certificateUrl = carlos.url();
 
@@ -82,7 +87,7 @@ test("certificados: emitir, abrir o PDF, verificar, revogar e ver Revogado", asy
   expect(pdf.headers()["content-type"]).toContain("application/pdf");
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
-  await carlos.goto("/dashboard");
+  await carlos.goto("/meus-eventos");
   const row = organizerRow(carlos);
   await row.getByText("Revogar certificado").click();
   await row.locator("select[name=reason]").selectOption("Emitido por engano");

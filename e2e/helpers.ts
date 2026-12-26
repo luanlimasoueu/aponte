@@ -114,17 +114,10 @@ export async function signup(page: Page, data: { name: string; email: string; pa
   await page.locator("input[name=confirmation]").fill(data.password);
   await readTerms(page);
   await page.locator("input[name=employment_terms]").check();
-  await page.locator("input[name=code_of_conduct]").check();
   await page.locator("input[name=public_profile_consent]").check();
   await page.waitForTimeout(Math.max(0, 3500 - (Date.now() - opened)));
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await page.waitForLoadState("networkidle");
-}
-
-/** Abre um quadro recolhido do Painel (FoldCard), se ainda estiver fechado. */
-export async function openFold(page: Page, title: string) {
-  const fold = page.locator("details").filter({ has: page.getByRole("heading", { name: title }) }).last();
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
 }
 
 /** No celular (390 px), a pagina nao pode ter rolagem lateral. */

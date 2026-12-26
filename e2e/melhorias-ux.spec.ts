@@ -58,7 +58,7 @@ test("desconectar pede confirmacao e notificacao marca so uma", async ({ browser
   await sql("main", "INSERT INTO notifications (user_id, body, link) VALUES (?, ?, ?), (?, ?, ?)", [
     mariaId, unique("aviso um"), "/eventos", mariaId, unique("aviso dois"), "/eventos",
   ]);
-  await maria.goto("/dashboard");
+  await maria.goto("/minha-rede");
   await maria.locator("summary").filter({ hasText: "Desconectar" }).first().click();
   await expect(maria.getByRole("button", { name: "Sim, desconectar" })).toBeVisible();
   const [ativo] = await sql<{ n: number }>("main", "SELECT COUNT(*) AS n FROM mentorships WHERE mentor_id = ? AND mentee_id = ? AND status = 'active'", [carlosId, mariaId]);
