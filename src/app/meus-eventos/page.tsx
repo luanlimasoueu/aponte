@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { DeleteConfirm } from "@/components/delete-confirm";
 import { CancelEvent } from "@/components/cancel-event";
 import { ParticipantEvents, REGISTRATION_STATUS as STATUS } from "@/components/participant-events";
+import { EventosTabs } from "@/components/eventos-tabs";
 import { deleteEvent, revokeCertificate, reviewEventRegistration, unrevokeCertificate } from "@/lib/actions";
 import { CertificateRevoke } from "@/components/certificate-revoke";
 import { Badge, Card, Empty, Flash, PageHeader, btnSecondaryCls } from "@/components/ui";
@@ -51,7 +52,8 @@ export default async function MeusEventosPage({ searchParams }: { searchParams: 
         {user.role === "mentee" ? "Eventos em que voce se inscreveu." : "Eventos que voce cadastrou e as pessoas inscritas em cada um."}
       </PageHeader>
       <Flash params={sp} />
-      {user.role !== "mentee" && <Link href="/dashboard" className={`${btnSecondaryCls} mb-6`}>Cadastrar evento no painel</Link>}
+      <div className="mt-4"><EventosTabs active="meus" /></div>
+      {user.role !== "mentee" && <Link href="/eventos/novo" className={`${btnSecondaryCls} mb-6 mt-6`}>Criar evento</Link>}
       {user.role === "mentee" && <ParticipantEvents userId={user.id} returnTo="/meus-eventos" />}
       {user.role === "mentee" && events.length > 0 && <h2 className="mb-3 mt-8 text-lg font-semibold">Eventos que voce organiza</h2>}
       {user.role === "mentee" && events.length === 0 ? null : events.length === 0 ? <Empty>Voce ainda nao cadastrou eventos.</Empty> : (

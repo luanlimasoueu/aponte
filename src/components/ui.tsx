@@ -84,13 +84,35 @@ export function FoldCard({ title, children }: { title: string; children: ReactNo
 }
 
 /** Circulo com as iniciais do nome. E decorativo: o nome sempre aparece ao lado. */
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, big = false }: { name: string; big?: boolean }) {
   const words = name.trim().split(/\s+/);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""].map((w) => [...(w ?? "")][0] ?? "").join("");
   return (
-    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full bg-accent/15 text-sm font-semibold uppercase text-accent">
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 select-none items-center justify-center rounded-full bg-accent/15 font-semibold uppercase text-accent ${big ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
+    >
       {initials}
     </span>
+  );
+}
+
+/** Interruptor deslizante para permissoes e preferencias. Envie `value` so quando a action esperar um valor especifico. */
+export function Toggle({ name, label, hint, defaultChecked, value }: { name: string; label: string; hint?: string; defaultChecked?: boolean; value?: string }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 text-sm">
+      <span>
+        {label}
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
+      </span>
+      <span className="relative inline-flex shrink-0">
+        <input type="checkbox" name={name} defaultChecked={defaultChecked} {...(value ? { value } : {})} className="peer sr-only" />
+        <span
+          aria-hidden="true"
+          className="h-6 w-11 rounded-full border border-line bg-raised transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/50"
+        />
+      </span>
+    </label>
   );
 }
 

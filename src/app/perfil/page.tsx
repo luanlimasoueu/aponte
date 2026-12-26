@@ -17,7 +17,7 @@ import { AttachmentList, UploadForm } from "@/components/attachments";
 import { listAttachments } from "@/lib/attachments";
 import { signatureFont } from "@/lib/fonts";
 import { SocialField } from "@/components/social-field";
-import { Avatar, Card, CheckGroup, Field, Flash, SelectField, inputCls } from "@/components/ui";
+import { Avatar, Card, CheckGroup, Field, Flash, SelectField, Toggle, inputCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Meu perfil — Ponte" };
@@ -118,13 +118,12 @@ export default async function PerfilPage({
                   <SocialField icon="🐙" prefix="github.com/" name="github" defaultValue={bareUrl(p.github)} placeholder="seu-usuario" />
                   <SocialField icon="🌐" prefix="" name="portfolio" defaultValue={bareUrl(p.portfolio)} placeholder="seusite.com" />
                 </div>
-                <label className="flex items-start gap-2 text-sm">
-                  <input name="show_email" type="checkbox" defaultChecked={Boolean(user.show_email)} className="mt-1" />
-                  <span>
-                    Mostrar meu e-mail para cadastrados
-                    <span className="block text-xs text-muted">Desligado, aparece só para quem tem mentoria ou projeto ativo.</span>
-                  </span>
-                </label>
+                <Toggle
+                  name="show_email"
+                  label="Mostrar meu e-mail para cadastrados"
+                  hint="Desligado, aparece só para quem tem mentoria ou projeto ativo."
+                  defaultChecked={Boolean(user.show_email)}
+                />
               </Card>
             )}
 
@@ -200,22 +199,26 @@ export default async function PerfilPage({
           <Card>
             <h2 className="font-semibold">Impacto na Ponte</h2>
             <ImpactGrid items={impact} />
-            <form action={setImpactVisibility} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="show_impact" value="1" defaultChecked={showImpact} />Mostrar no perfil público</label>
+            <form action={setImpactVisibility} className="mt-3 space-y-3 text-sm">
+              <Toggle name="show_impact" value="1" label="Mostrar no perfil público" defaultChecked={showImpact} />
               <SubmitButton className="text-xs text-accent hover:underline">Salvar</SubmitButton>
             </form>
           </Card>
           <Card>
             <h2 className="font-semibold">Privacidade</h2>
-            <form action={updateProfilePrivacy} className="mt-3 space-y-3">
-              <label className="flex items-start gap-2 text-sm leading-relaxed text-muted">
-                <input name="public_profile_consent" type="checkbox" defaultChecked={Boolean(user.public_profile_consent)} className="mt-1" />
-                <span>Permito que meu nome, resumo, bio, habilidades e rede apareçam no perfil público.</span>
-              </label>
-              <label className="flex items-start gap-2 text-sm leading-relaxed text-muted">
-                <input name="image_consent" type="checkbox" defaultChecked={Boolean(user.image_consent)} className="mt-1" />
-                <span>Autorizo uso da minha imagem em registros da Ponte.</span>
-              </label>
+            <form action={updateProfilePrivacy} className="mt-3 space-y-4">
+              <Toggle
+                name="public_profile_consent"
+                label="Perfil público"
+                hint="Meu nome, resumo, bio, habilidades e rede aparecem no perfil público."
+                defaultChecked={Boolean(user.public_profile_consent)}
+              />
+              <Toggle
+                name="image_consent"
+                label="Uso da minha imagem"
+                hint="Autorizo uso da minha imagem em registros da Ponte."
+                defaultChecked={Boolean(user.image_consent)}
+              />
               <SubmitButton className="btn-secondary">Salvar permissões</SubmitButton>
             </form>
           </Card>

@@ -13,6 +13,7 @@ import { AttachmentList } from "@/components/attachments";
 import { canSeeResume, listAttachments } from "@/lib/attachments";
 import { MESSAGE_MAX, canMessageDirect, conversationBetween } from "@/lib/messages";
 import { Avatar, Badge, Card, Empty, Flash, SkillChips, TYPE_LABELS, inputCls } from "@/components/ui";
+import { ColorBlock } from "@/components/color-block";
 
 export const dynamic = "force-dynamic";
 
@@ -113,10 +114,13 @@ export default async function PessoaPage({
   return (
     <div className="space-y-6 py-8">
       <Flash params={sp} />
-      <Card>
-        <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <ColorBlock id={profile.id} className="h-24 rounded-none sm:h-32" />
+        <div className="grid gap-6 p-5 lg:grid-cols-[1fr_2fr]">
           <div className="flex flex-col items-center gap-3 lg:items-start">
-            <Avatar name={profile.name} />
+            <div className="-mt-14 rounded-full ring-4 ring-surface sm:-mt-16">
+              <Avatar name={profile.name} big />
+            </div>
             <Badge kind={profile.role} />
             {viewer?.role === "mentee" &&
               isMentorSide &&
@@ -194,7 +198,7 @@ export default async function PessoaPage({
             )}
           </div>
         </div>
-      </Card>
+      </div>
 
       {impact && (
         <Card>

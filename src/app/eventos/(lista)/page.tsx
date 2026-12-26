@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { FilterPanel } from "@/components/filter-panel";
+import { EventosTabs } from "@/components/eventos-tabs";
 import { EventCard } from "@/components/event-card";
 import { DayGroup } from "@/components/day-group";
 import { Empty, Flash, inputCls } from "@/components/ui";
@@ -97,9 +98,10 @@ export default async function EventosPage({
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Encontros</h1>
           <p className="mt-1 max-w-2xl text-muted">Aprenda junto com quem já fez o caminho.</p>
         </div>
-        {user && <Link href="/dashboard" className="btn-primary">Criar evento</Link>}
+        {user && <Link href="/eventos/novo" className="btn-primary">Criar evento</Link>}
       </div>
       <Flash params={sp} />
+      {user && <EventosTabs active="descobrir" />}
 
       <nav aria-label="Filtro rápido por modalidade" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
         <div className="flex gap-2">

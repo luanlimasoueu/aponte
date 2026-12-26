@@ -799,14 +799,17 @@ export async function deleteOpportunity(formData: FormData) {
   back("/dashboard", "msg", "Oportunidade removida.");
 }
 
+const CREATE_EVENT_RETURNS = ["/dashboard", "/eventos/novo", "/meus-eventos"];
+
 export async function createEvent(formData: FormData) {
   const user = await me();
+  const ret = CREATE_EVENT_RETURNS.includes(str(formData, "return")) ? str(formData, "return") : "/dashboard";
   if (!isEventOwner(user)) back("/dashboard", "error", "Apenas mentores e empresas podem criar eventos.");
-  requireVerified(user, "/dashboard");
+  requireVerified(user, ret);
   const mentee = user.role === "mentee";
-  if (mentee && !MENTEE_EVENT_CATEGORIES.includes(str(formData, "category"))) back("/dashboard", "error", "Escolha a categoria do evento.");
+  if (mentee && !MENTEE_EVENT_CATEGORIES.includes(str(formData, "category"))) back(ret, "error", "Escolha a categoria do evento.");
   if (mentee && (await pendingEventCount(user.id)) >= PENDING_EVENTS_MAX) {
-    back("/dashboard", "error", `Voce ja tem ${PENDING_EVENTS_MAX} eventos aguardando aprovacao. Espere a resposta da administracao para enviar outro.`);
+    back(ret, "error", `Voce ja tem ${PENDING_EVENTS_MAX} eventos aguardando aprovacao. Espere a resposta da administracao para enviar outro.`);
   }
 
   const title = str(formData, "title");
@@ -820,27 +823,27 @@ export async function createEvent(formData: FormData) {
   const capacity = capacityText ? Number(capacityText) : null;
 
   if (!title || !EVENT_MODALITIES.includes(modality) || !validDateTime(startsAt) || !validDateTime(endsAt)) {
-    back("/dashboard", "error", "Preencha titulo, modalidade e datas validas.");
+    back(ret, "error", "Preencha titulo, modalidade e datas validas.");
   }
   if (Date.parse(endsAt) <= Date.parse(startsAt)) {
-    back("/dashboard", "error", "O termino deve acontecer depois do inicio.");
+    back(ret, "error", "O termino deve acontecer depois do inicio.");
   }
   if ((modality === "online" || modality === "hybrid") && !onlineUrl) {
-    back("/dashboard", "error", "Informe o link para o evento online.");
+    back(ret, "error", "Informe o link para o evento online.");
   }
   if (onlineUrl && !LINK_RE.test(onlineUrl)) {
-    back("/dashboard", "error", "Link do encontro: informe um endereco valido, por exemplo meet.google.com/abc-defg-hij");
+    back(ret, "error", "Link do encontro: informe um endereco valido, por exemplo meet.google.com/abc-defg-hij");
   }
   if ((modality === "in_person" || modality === "hybrid") && !location) {
-    back("/dashboard", "error", "Informe o local do evento presencial.");
+    back(ret, "error", "Informe o local do evento presencial.");
   }
   if (websiteUrl && (websiteUrl.length > WEBSITE_MAX || !LINK_RE.test(websiteUrl))) {
-    back("/dashboard", "error", "Site oficial do evento: informe um endereco valido, por exemplo lu.ma/meu-evento");
+    back(ret, "error", "Site oficial do evento: informe um endereco valido, por exemplo lu.ma/meu-evento");
   }
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) {
-    back("/dashboard", "error", "A capacidade deve ser um numero inteiro maior que zero.");
+    back(ret, "error", "A capacidade deve ser um numero inteiro maior que zero.");
   }
-  const pricing = pricingFields(formData, "/dashboard");
+  const pricing = pricingFields(formData, ret);
 
   const result = await getDb()
     .prepare(
@@ -862,7 +865,7 @@ export async function createEvent(formData: FormData) {
     await alertAdmin(`Evento aguardando aprovacao: "${title}" por ${user.name} (${ROLE_PT[user.role] ?? user.role}). Aprove ou recuse em Admin > Eventos.`);
     back(`/eventos/${eventId}`, "msg", "Evento enviado para a aprovacao da administracao. Ja pode convidar pessoas: os convites saem quando ele for aprovado.");
   }
-  back("/dashboard", "msg", "Evento publicado e pronto para receber inscricoes.");
+  back(`/eventos/${eventId}`, "msg", "Evento publicado e pronto para receber inscricoes.");
 }
 
 function pricingFields(formData: FormData, ret: string): { priceCents: number; paymentUrl: string; paymentInfo: string } {

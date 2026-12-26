@@ -16,7 +16,7 @@ import { DeleteConfirm } from "@/components/delete-confirm";
 import { CancelEvent } from "@/components/cancel-event";
 import { Badge, Card, Flash, Avatar } from "@/components/ui";
 import { ColorBlock } from "@/components/color-block";
-import { eventEnded } from "@/lib/event-time";
+import { eventEnded, eventStarted } from "@/lib/event-time";
 import { EventInvites, InviteNotice } from "@/components/event-invites";
 import { myInvite } from "@/lib/event-invites";
 
@@ -70,6 +70,12 @@ export default async function EventoPage({
   const summary = user?.id === e.owner_id ? await eventSummary(e.id) : null;
   const invite = user && !isOrganizer && !draft ? await myInvite(e.id, user.id) : null;
   const canInvite = isOrganizer && e.owner_role === "mentee" && !cancelledEvent && !rejected && !ended;
+  const live = eventStarted(e.starts_at) && !eventEnded(e.ends_at);
+  const attendees = await db.prepare(
+    `SELECT u.id, u.name FROM event_registrations r JOIN users u ON u.id = r.user_id
+     WHERE r.event_id = ? AND r.status = 'approved' AND u.public_profile_consent = 1
+     ORDER BY r.id LIMIT 8`
+  ).all(e.id) as unknown as { id: number; name: string }[];
 
   const startDate = new Date(e.starts_at);
   const endDate = new Date(e.ends_at);
@@ -90,7 +96,7 @@ export default async function EventoPage({
       <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_3fr]">
         {/* Coluna esquerda: visual + organizador + consentimentos */}
         <div className="space-y-4">
-          <ColorBlock id={e.id} className="h-[200px] lg:h-[280px]" />
+          <ColorBlock id={e.id} className="h-[240px] lg:h-[360px]" />
           <div className="flex items-center gap-3">
             <Avatar name={e.organizer || e.owner_name} />
             <div>
@@ -98,6 +104,19 @@ export default async function EventoPage({
               <p className="text-xs text-muted">Organizador</p>
             </div>
           </div>
+          {attendees.length > 0 && (
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">Quem vai</p>
+              <div className="mt-2 flex items-center -space-x-2">
+                {attendees.map((a) => (
+                  <Link key={a.id} href={`/pessoas/${a.id}`} title={a.name} className="rounded-full ring-2 ring-ink transition-transform hover:z-10 hover:-translate-y-0.5">
+                    <Avatar name={a.name} />
+                  </Link>
+                ))}
+                {e.approved > attendees.length && <span className="ml-3 text-xs text-muted">+{e.approved - attendees.length}</span>}
+              </div>
+            </div>
+          )}
           {e.website_url && (
             <a href={externalHref(e.website_url)} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full">
               Site oficial do evento
@@ -110,7 +129,13 @@ export default async function EventoPage({
 
         {/* Coluna direita: informacoes + acao */}
         <div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {live && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/90 px-2.5 py-0.5 text-xs font-semibold text-white">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />
+                Agora
+              </span>
+            )}
             <Badge kind={e.modality} label={modalityLabel[e.modality]} />
             {e.category && <Badge kind="projeto" label={e.category} />}
             {paid ? <Badge kind="projeto" label={formatPrice(e.price_cents)} /> : <Badge kind="projeto" label="Gratuito" />}
