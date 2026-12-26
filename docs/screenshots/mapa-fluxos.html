@@ -157,9 +157,32 @@
   </div>
 </section>
 
+<!-- ============ RODADA 2 — fluxos restantes ============ -->
+<section class="journey" id="j-mais">
+  <h2>7 · Jornadas restantes</h2>
+  <p>Inscrição auto-confirmada · mentor aceita pedido · mensagem mentorada→mentor · signup mentor · mobile</p>
+  <div class="lane">
+    <div class="node" id="n-f80"><figure><img src="f80-evento-hibrido.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Evento híbrido</div><div class="s">confirmação automática</div></figcaption></figure></div>
+    <div class="node" id="n-f81"><figure><img src="f81-consentimentos.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Consentimentos</div><div class="s">LGPD + comunicações</div></figcaption></figure></div>
+    <div class="node" id="n-f82"><figure><img src="f82-inscricao-confirmada.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Inscrição confirmada</div><div class="s">badge esmeralda + toast</div></figcaption></figure></div>
+    <div class="node" id="n-f83"><figure><img src="f83-meus-eventos-pedro.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Meus eventos (Pedro)</div><div class="s">inscrições dele</div></figcaption></figure></div>
+    <div class="node" id="n-f84"><figure><img src="f84-pedido-pedro.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Pedido do Pedro</div><div class="s">dashboard do Carlos</div></figcaption></figure></div>
+    <div class="node" id="n-f85"><figure><img src="f85-pedro-aceito.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Pedido aceito</div><div class="s">"Mentoria aceita." + rede</div></figcaption></figure></div>
+    <div class="node" id="n-f86"><figure><img src="f86-form-msg-carlos.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Msg pro mentor</div><div class="s">maria → carlos</div></figcaption></figure></div>
+    <div class="node" id="n-f88"><figure><img src="f88-caixa-carlos.png" alt=""><figcaption><span class="tag web">web</span><div class="t">Caixa do Carlos</div><div class="s">/mensagens</div></figcaption></figure></div>
+    <div class="node" id="n-f89"><figure><img src="f89-resposta-carlos.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Resposta do mentor</div><div class="s">reply na thread</div></figcaption></figure></div>
+    <div class="node" id="n-f90"><figure><img src="f90-signup-mentor.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Signup mentor</div><div class="s">papel diferente</div></figcaption></figure></div>
+    <div class="node" id="n-f92"><figure><img src="f92-dash-mentor-novo.png" alt=""><figcaption><span class="tag web">web</span><div class="t">1º acesso mentor</div><div class="s">banners e-mail + perfil 0%</div></figcaption></figure></div>
+    <div class="node m" id="n-f93"><figure><img src="f93-evento-tour-mobile.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Evento Tour</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-f94"><figure><img src="f94-sticky-mobile.png" alt=""><figcaption><span class="tag act">ação</span><div class="t">Consentimento</div><div class="s">barra sticky</div></figcaption></figure></div>
+    <div class="node m" id="n-f95"><figure><img src="f95-inscrito-tour-mobile.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Inscrito</div><div class="s">mobile</div></figcaption></figure></div>
+    <div class="node m" id="n-f96"><figure><img src="f96-mensagens-mobile.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Mensagens</div><div class="s">mobile</div></figcaption></figure></div>
+  </div>
+</section>
+
 <!-- ============ MOBILE ============ -->
 <section class="journey" id="j-mobile">
-  <h2>7 · Mobile/PWA — inscrição no evento</h2>
+  <h2>8 · Mobile/PWA — inscrição no evento</h2>
   <p>Bottom nav fixa → detalhe → consentimento sticky acima da nav → inscrito</p>
   <div class="lane">
     <div class="node m" id="n-m10"><figure><img src="m10-dash-mentorada.png" alt=""><figcaption><span class="tag mob">pwa</span><div class="t">Dashboard</div><div class="s">bottom nav 5 itens</div></figcaption></figure></div>
@@ -199,8 +222,14 @@ const edges = [
   ["n-f40","n-f41"],["n-f42","n-f43"],["n-f43","n-f44"],["n-f44","n-f45"],["n-f45","n-f46"],
   // mobile
   ["n-m10","n-m15"],["n-m10","n-f70"],["n-f70","n-f71"],["n-f71","n-f72"],
+  // rodada 2
+  ["n-f80","n-f81"],["n-f81","n-f82"],["n-f82","n-f83"],
+  ["n-f84","n-f85"],["n-f85","n-f88"],
+  ["n-f86","n-f88"],["n-f88","n-f89"],
+  ["n-f90","n-f92"],
+  ["n-f93","n-f94"],["n-f94","n-f95"],["n-f95","n-f96"],
   // cross-device
-  ["n-d40","n-m10"],["n-f03","n-f72"]
+  ["n-d40","n-m10"],["n-f03","n-f72"],["n-d10","n-f80"],["n-m03","n-f93"]
 ];
 function draw() {
   const board = document.getElementById('board');
