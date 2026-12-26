@@ -259,28 +259,21 @@ export default async function RootLayout({
         <main id="conteudo" className="mx-auto max-w-6xl px-5 sm:px-8">{children}</main>
         <footer className={`mt-16 border-t border-line md:mt-24 ${user ? "max-md:pb-32" : ""}`}>
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-muted/70">
-            <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
-              <span className="text-center">Ponte — conecta quem quer aprender com quem pode ensinar.</span>
-              <nav aria-label="Redes">
-                <ul className="flex flex-col gap-2">
-                  <li><a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 hover:text-fg"><MailIcon />{CONTACT.email}</a></li>
-                  <li><a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-fg"><InstagramIcon />{CONTACT.instagramHandle}</a></li>
-                  <li><a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-fg"><LinkedinIcon />{CONTACT.linkedinName}</a></li>
-                </ul>
-              </nav>
+            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <span>Ponte — conecta quem quer aprender com quem pode ensinar.</span>
+              <div className="flex items-center gap-4">
+                <a href={`mailto:${CONTACT.email}`} className="hover:text-fg" aria-label="E-mail"><MailIcon /></a>
+                <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-fg" aria-label="Instagram"><InstagramIcon /></a>
+                <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-fg" aria-label="LinkedIn"><LinkedinIcon /></a>
+              </div>
             </div>
-            <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
+            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
               <nav aria-label="Rodape" className="flex flex-wrap justify-center gap-x-4 gap-y-1 [&>a]:whitespace-nowrap">
-                <Link href="/oportunidades" className="hover:text-fg">Oportunidades</Link>
-                <Link href="/talentos" className="hover:text-fg">Talentos</Link>
                 <Link href="/sobre" className="hover:text-fg">Sobre</Link>
                 <Link href="/quem-somos" className="hover:text-fg">Quem somos</Link>
                 <Link href="/contatos" className="hover:text-fg">Contatos</Link>
                 <Link href="/duvidas" className="hover:text-fg">Dúvidas</Link>
                 <Link href="/duvidas-frequentes" className="hover:text-fg">Dúvidas frequentes</Link>
-                <Link href="/sou-mentor" className="hover:text-fg">Sou Mentor</Link>
-                <Link href="/sou-mentorado" className="hover:text-fg">Sou Mentorado</Link>
-                <Link href="/sou-empresa" className="hover:text-fg">Sou Empresa</Link>
                 <Link href="/termos" className="hover:text-fg">Termos</Link>
                 <Link href="/privacidade" className="hover:text-fg">Privacidade</Link>
                 <Link href="/conduta" className="hover:text-fg">Conduta</Link>
