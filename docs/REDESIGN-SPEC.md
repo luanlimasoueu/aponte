@@ -3,6 +3,12 @@
 Referencias: ADPList (adplist.org), Luma (lu.ma), Cerebral Valley (cerebralvalley.ai)
 Telas de referencia: `docs/telas-dos-videos/`
 
+> **Tema escuro se mantem.** Os wireframes mostram estrutura, hierarquia e
+> comportamento — nao cores. A Ponte usa paleta escura (`#0B111B` ink,
+> `#131c2a` surface, `#b2c2ff` accent). O designer aplica os mesmos tokens
+> (`bg-ink`, `bg-surface`, `text-fg`, `text-muted`, `border-line`, `bg-accent`,
+> `bg-raised`, `btn-primary`, `btn-secondary`) sobre a estrutura descrita.
+
 ---
 
 ## 1. DASHBOARD DO MENTOR
