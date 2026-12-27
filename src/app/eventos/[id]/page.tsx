@@ -279,7 +279,7 @@ export default async function EventoPage({
             <label className="flex items-start gap-2 text-sm text-muted"><input name="communications" type="checkbox" className="mt-1" />Quero receber comunicações sobre eventos (opcional).</label>
             <label className="flex items-start gap-2 text-sm text-muted"><input name="image" type="checkbox" className="mt-1" />Autorizo uso de imagem deste evento (opcional).</label>
             {/* Barra com consentimentos obrigatorios + botao: sticky no mobile, inline no desktop */}
-            <div className="fixed inset-x-0 z-30 border-t border-line bg-ink/95 px-5 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-0" style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}>
+            <div className="fixed inset-x-0 z-30 border-t border-line bg-ink/95 px-5 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-0" style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}>
               <div className="mx-auto max-w-lg space-y-2 md:max-w-none md:space-y-3">
                 <label className="flex items-start gap-2 text-xs text-muted md:text-sm"><input name="lgpd" type="checkbox" required className="mt-0.5 md:mt-1" />Li o <Link href="/privacidade" className="text-accent underline">aviso de privacidade</Link> e autorizo o uso dos meus dados.</label>
                 {paid && <label className="flex items-start gap-2 text-xs text-muted md:text-sm"><input name="paid_ack" type="checkbox" required className="mt-0.5 md:mt-1" />Entendi que o pagamento é feito direto com o organizador, fora da Ponte.</label>}

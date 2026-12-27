@@ -103,6 +103,25 @@ summary::-webkit-details-marker {
 /* Overlay de transicao nao captura cliques — a pagina fica interativa durante a animacao. */
 ::view-transition { pointer-events: none; }
 
+/* Liquid Glass — material das camadas flutuantes (nav, toasts, menus, paineis).
+   Translucido + blur saturado + highlight specular na borda + sombra profunda.
+   Sem blur, o fallback e uma superficie quase opaca (--glass-edge customiza a borda). */
+.ponte-glass {
+  --glass-edge: rgba(255, 255, 255, 0.10);
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--color-surface) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 8px 32px rgba(0, 0, 0, 0.45);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ponte-glass {
+    background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+}
+
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -161,7 +180,19 @@ body {
 .ponte-card { border-radius: 1rem; }
 .ponte-page-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
 .ponte-header { position: sticky; top: 0; z-index: 50; }
-.ponte-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-ink) 78%, transparent); backdrop-filter: blur(18px); }
+.ponte-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-ink) 74%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+/* Vidro que "assenta" no scroll: o header comeca mais leve e solidifica ao rolar. */
+@supports (animation-timeline: scroll(root)) {
+  .ponte-header::before {
+    animation: headerGlassIn linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 120px;
+  }
+}
+@keyframes headerGlassIn {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
 .ponte-section { padding-block: clamp(1.75rem, 4vw, 3rem); }
 .ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .75rem; padding: .3rem; background: var(--color-raised); }
 .ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .5rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }

@@ -26,7 +26,7 @@ export function BottomNav({ role, unreadMessages }: { role: string; unreadMessag
     { href: "/mensagens", label: "Mensagens", icon: ICONS.mensagens, count: unreadMessages },
   ];
   return (
-    <nav aria-label="Atalhos" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Atalhos" className="ponte-glass fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-2xl md:hidden">
       {items.map(({ href, label, icon, count = 0 }) => {
         const base = href.split("?")[0];
         const active = path === base || path.startsWith(`${base}/`);

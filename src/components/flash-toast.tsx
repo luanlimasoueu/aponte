@@ -32,8 +32,8 @@ export function Flash({ params }: { params: { msg?: string; error?: string } }) 
   return (
     <div
       role={isError ? "alert" : "status"}
-      className={`fixed inset-x-4 bottom-20 z-[70] flex items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-lg shadow-black/30 animate-[toastIn_.25s_ease-out] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96 ${
-        isError ? "border-red-400/30 text-red-200" : "border-emerald-400/30 text-emerald-200"
+      className={`ponte-glass fixed inset-x-4 bottom-20 z-[70] flex items-start gap-3 rounded-xl px-4 py-3 text-sm animate-[toastIn_.25s_ease-out] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96 ${
+        isError ? "text-red-200 [--glass-edge:rgba(248,113,113,0.35)]" : "text-emerald-200 [--glass-edge:rgba(52,211,153,0.35)]"
       }`}
     >
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>

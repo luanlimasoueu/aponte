@@ -170,7 +170,7 @@ export default async function RootLayout({
                       {user.name.split(" ")[0]}
                       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                     </summary>
-                    <nav aria-label="Minha conta" className="absolute right-0 top-8 z-40 flex max-h-[75vh] w-56 flex-col overflow-y-auto rounded-lg border border-line bg-surface p-2 text-sm shadow-2xl shadow-black/50">
+                    <nav aria-label="Minha conta" className="ponte-glass absolute right-0 top-8 z-40 flex max-h-[75vh] w-56 flex-col overflow-y-auto rounded-xl p-2 text-sm">
                       {accountNav(user.role).filter((n) => !["/dashboard", "/perfil", "/mensagens", peopleHref].includes(n.href)).map((n) => (
                         <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-muted transition-colors hover:bg-raised hover:text-fg">
                           {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
@@ -206,13 +206,13 @@ export default async function RootLayout({
                 </Link>
               )}
               <details id="menu-mobile" className="group relative">
-                <summary className={`flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted ${user ? "max-md:fixed max-md:bottom-[env(safe-area-inset-bottom)] max-md:right-0 max-md:z-50 max-md:h-16 max-md:w-1/5 max-md:flex-col max-md:gap-1 max-md:border-0 max-md:text-[11px] max-md:font-medium max-md:group-open:text-accent" : ""}`}>
+                <summary className={`flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted ${user ? "max-md:fixed max-md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] max-md:right-3 max-md:z-50 max-md:h-16 max-md:w-1/5 max-md:flex-col max-md:gap-1 max-md:border-0 max-md:text-[11px] max-md:font-medium max-md:group-open:text-accent" : ""}`}>
                   <svg width="20" height="20" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                     <path d="M2.5 5.5h13M2.5 9h13M2.5 12.5h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                   </svg>
                   <span className={user ? "md:sr-only" : "sr-only"}>Menu</span>
                 </summary>
-                <div className={`z-40 overflow-y-auto rounded-lg border border-line bg-surface p-2 shadow-2xl shadow-black/50 ${user ? "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:max-h-[70dvh] md:absolute md:right-0 md:top-12 md:max-h-[80dvh] md:w-64" : "absolute right-0 top-12 w-64"}`}>
+                <div className={`ponte-glass z-40 overflow-y-auto rounded-2xl p-2 ${user ? "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:max-h-[70dvh] md:absolute md:right-0 md:top-12 md:max-h-[80dvh] md:w-64" : "absolute right-0 top-12 w-64"}`}>
                   <nav aria-label="Menu" className="flex flex-col text-sm">
                     {user ? (
                       <>

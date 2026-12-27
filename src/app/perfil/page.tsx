@@ -195,7 +195,7 @@ export default async function PerfilPage({
             </>
           )}
 
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-5 mt-6 border-t border-line bg-ink/95 px-5 py-3 group-has-[[value=conta]:checked]:hidden md:bottom-0">
+          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 -mx-5 mt-6 border-t border-line bg-ink/95 px-5 py-3 group-has-[[value=conta]:checked]:hidden md:bottom-0">
             <SubmitButton className="btn-primary w-full sm:w-auto">Salvar</SubmitButton>
           </div>
         </form>

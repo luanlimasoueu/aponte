@@ -109,7 +109,7 @@ export function HelpChat({ loggedIn, chat, className = "", header }: { loggedIn:
     setText("");
   };
   return (
-    <div className={`flex min-h-0 flex-col overflow-hidden bg-surface text-sm ${className}`}>
+    <div className={`flex min-h-0 flex-col overflow-hidden text-sm ${className}`}>
       {header}
       <div ref={listRef} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4">
         <div className="max-w-[90%] self-start rounded-2xl rounded-bl-sm border border-line bg-raised px-3 py-2.5">
