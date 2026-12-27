@@ -21,7 +21,7 @@ export default async function LoginPage({
       <Card>
         <h1 className="text-xl font-bold">Entrar na Ponte</h1>
         <div className="mt-4">
-          <Flash params={sp} />
+          <Flash params={sp} inline />
         </div>
         {googleReady && <><a
           href={`/auth/google${next ? `?next=${encodeURIComponent(next)}` : ""}`}

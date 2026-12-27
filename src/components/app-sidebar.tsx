@@ -22,7 +22,7 @@ export function AppSidebar({ role, unreadMessages, unread }: { role: string; unr
     { href: "/mensagens", label: "Mensagens", icon: icons.messages, count: unreadMessages },
     { href: "/perfil", label: "Meu perfil", icon: icons.user },
   ];
-  return <aside className="ponte-sidebar hidden border-r border-line bg-ink/40 px-3 py-7 xl:block">
+  return <aside className="ponte-sidebar ponte-glass-rail hidden px-3 py-7 xl:block">
     <nav aria-label="Navegação do aplicativo" className="space-y-1">
       {entries.map((e) => {
         const base = e.href.split("?")[0];

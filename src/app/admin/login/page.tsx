@@ -13,7 +13,7 @@ export default async function AdminLoginPage({
         <h1 className="text-xl font-bold">Administração</h1>
         <p className="mt-1 text-sm text-muted">Acesso restrito, separado da entrada de mentores, mentorados e empresas.</p>
         <div className="mt-4">
-          <Flash params={sp} />
+          <Flash params={sp} inline />
         </div>
         <form action={adminLogin} className="space-y-4">
           <div>

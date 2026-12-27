@@ -118,7 +118,7 @@ export default async function PessoaPage({
         <ColorBlock id={profile.id} className="h-24 rounded-none sm:h-32" />
         <div className="grid gap-6 p-5 lg:grid-cols-[1fr_2fr]">
           <div className="flex flex-col items-center gap-3 lg:items-start">
-            <div className="-mt-14 rounded-full ring-4 ring-surface sm:-mt-16">
+            <div className="relative z-10 -mt-14 rounded-full ring-4 ring-surface sm:-mt-16">
               <Avatar name={profile.name} big />
             </div>
             <Badge kind={profile.role} />

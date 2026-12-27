@@ -20,7 +20,7 @@ export default async function SignupPage({
       <Card>
         <h1 className="text-xl font-bold">Criar conta na Ponte</h1>
         <div className="mt-4">
-          <Flash params={sp} />
+          <Flash params={sp} inline />
         </div>
         <p className="mb-4 text-sm text-muted">
           {process.env.REQUIRE_APPROVAL === "1" ? "A administracao confere cada cadastro." : "Complete seu perfil depois para receber sugestoes."}

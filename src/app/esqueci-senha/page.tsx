@@ -13,7 +13,7 @@ export default async function EsqueciSenhaPage({ searchParams }: { searchParams:
       <Card>
         <h1 className="text-xl font-bold">Esqueci minha senha</h1>
         <p className="mt-2 text-sm text-muted">Informe o email da sua conta. Enviaremos um link para criar uma nova senha.</p>
-        <div className="mt-4"><Flash params={sp} /></div>
+        <div className="mt-4"><Flash params={sp} inline /></div>
         <form action={requestPasswordReset} className="space-y-3">
           <label className="block space-y-1 text-sm">
             <span>Email</span>

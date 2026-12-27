@@ -118,7 +118,7 @@ export function HelpChat({ loggedIn, chat, className = "", header }: { loggedIn:
         {msgs.map((m) => <Bubble key={m.id} m={m} loggedIn={loggedIn} />)}
         {pending && <div className="self-start rounded-2xl border border-line bg-raised px-3 py-2 text-muted">Procurando nos textos do site...</div>}
       </div>
-      <form onSubmit={send} className="flex gap-2 border-t border-line p-3">
+      <form onSubmit={send} className="flex gap-2 border-t border-white/5 p-3">
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={HELP_MAX} placeholder="Escreva sua dúvida..." aria-label="Sua dúvida" className={inputCls} />
         <button disabled={pending || !text.trim()} className={`${btnCls} shrink-0 disabled:opacity-60`}>Enviar</button>
       </form>
