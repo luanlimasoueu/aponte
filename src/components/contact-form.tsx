@@ -11,12 +11,12 @@ export function ContactForm({ name = "", email = "", type, message = "" }: { nam
   return (
     <form key={JSON.stringify(state.fields ?? null)} action={action} className="mt-6 space-y-5">
       {state.ok && (
-        <p role="status" className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
+        <p role="status" className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
           Mensagem enviada. Obrigado pelo contato! Vamos responder no e-mail que você informou.
         </p>
       )}
       {state.error && (
-        <p role="alert" className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-200">{state.error}</p>
+        <p role="alert" className="rounded-md border border-red-400/40 bg-red-400/10 px-3 py-2 text-sm text-red-200">{state.error}</p>
       )}
       <label className="block space-y-1.5 text-sm">
         <span className="text-muted">Nome</span>
@@ -47,7 +47,7 @@ export function ContactForm({ name = "", email = "", type, message = "" }: { nam
         <label>Site<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
       <button disabled={pending} className={`${btnCls} px-7 py-3 disabled:opacity-60`}>{pending ? "Enviando..." : "Enviar mensagem"}</button>
-      <p className="text-xs text-muted/70">Seus dados são usados só para responder a sua mensagem.</p>
+      <p className="text-xs text-muted">Seus dados são usados só para responder a sua mensagem.</p>
     </form>
   );
 }

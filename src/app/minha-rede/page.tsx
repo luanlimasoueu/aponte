@@ -115,7 +115,7 @@ export default async function MinhaRedePage({ searchParams }: { searchParams: Pr
                 {p.kind === "mentorship" && p.status === "active" && (
                   <details className="mt-2 open:w-full">
                     <summary className="cursor-pointer list-none text-xs text-muted hover:text-red-300">Desconectar</summary>
-                    <form action={removeMentorship} data-no-keep className="mt-2 space-y-3 rounded-md border border-red-400/30 bg-red-400/5 p-3">
+                    <form action={removeMentorship} data-no-keep className="mt-2 space-y-3 rounded-md border border-red-400/40 bg-red-400/10 p-3">
                       <input type="hidden" name="id" value={p.mid} />
                       <input type="hidden" name="return" value={ret} />
                       <p className="text-sm text-muted">A mentoria com {p.name} sai da sua rede e os encontros marcados sao apagados. Nao da para desfazer.</p>

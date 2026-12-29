@@ -112,18 +112,18 @@ export default async function RootLayout({
     <html lang="pt-BR" className={geist.variable}>
       <body className="min-h-screen bg-ink font-sans text-fg antialiased">
         {isPreview() && (
-          <p role="status" className="bg-amber-400/15 px-5 py-2 text-center text-xs font-semibold text-amber-200">
+          <p role="status" className="bg-amber-400/10 px-5 py-2 text-center text-xs font-semibold text-amber-200">
             Ambiente de teste (previa): os dados nao sao reais.
           </p>
         )}
         {isTemporaryDatabase() && (
-          <p role="status" className="bg-amber-400/15 px-5 py-2 text-center text-xs text-amber-200">
+          <p role="status" className="bg-amber-400/10 px-5 py-2 text-center text-xs text-amber-200">
             Modo demonstracao: o banco de dados nao esta conectado, os dados sao temporarios e o login pode cair.
             Conecte o Neon na aba Storage da Vercel e publique de novo.
           </p>
         )}
         {user && user.email_status === "pending" && (
-          <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-400/30 bg-amber-400/10 px-5 py-2 text-center text-sm text-amber-100">
+          <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-400/40 bg-amber-400/10 px-5 py-2 text-center text-sm text-amber-100">
             <span>Confirme seu e-mail: enviamos um link para {user.email}. Ate confirmar, convites, candidaturas, inscricoes e novas publicacoes ficam bloqueados.</span>
             <form action={resendEmailVerification}>
               <SubmitButton className="cursor-pointer font-semibold text-amber-200 underline">Reenviar e-mail de confirmacao</SubmitButton>
@@ -131,7 +131,7 @@ export default async function RootLayout({
           </div>
         )}
         {user && completeness < 100 && (
-          <p role="status" className="border-b border-accent/20 bg-accent/10 px-5 py-2 text-center text-sm text-fg">
+          <p role="status" className="border-b border-accent/40 bg-accent/10 px-5 py-2 text-center text-sm text-fg">
             Seu perfil esta {completeness}% completo.{" "}
             <Link href="/perfil" className="font-semibold text-accent underline">Completar perfil</Link>
           </p>
@@ -166,13 +166,13 @@ export default async function RootLayout({
                     {unread > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink">{unread}</span>}
                   </Link>
                   <details id="menu-usuario" className="relative">
-                    <summary className="flex cursor-pointer list-none items-center gap-1 font-medium text-fg/90 transition-colors hover:text-fg">
+                    <summary className="flex cursor-pointer list-none items-center gap-1 font-medium text-fg transition-colors hover:text-fg">
                       {user.name.split(" ")[0]}
                       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                     </summary>
                     <nav aria-label="Minha conta" className="ponte-glass absolute right-0 top-8 z-40 flex max-h-[75vh] w-56 flex-col overflow-y-auto rounded-xl p-2 text-sm">
                       {accountNav(user.role).filter((n) => !["/dashboard", "/perfil", "/mensagens", peopleHref].includes(n.href)).map((n) => (
-                        <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-muted transition-colors hover:bg-raised hover:text-fg">
+                        <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-fg transition-colors hover:bg-raised hover:text-fg">
                           {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
                         </Link>
                       ))}
@@ -216,14 +216,14 @@ export default async function RootLayout({
                   <nav aria-label="Menu" className="flex flex-col text-sm">
                     {user ? (
                       <>
-                        <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted/70">{user.name}</p>
+                        <p className="px-3 pb-1 pt-2 text-xs font-medium text-muted">{user.name}</p>
                         {accountNav(user.role).map((n) => (
-                          <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${["/dashboard", "/mensagens", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
+                          <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-fg transition-colors hover:bg-raised hover:text-fg ${["/dashboard", "/mensagens", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
                             {n.href === "/mensagens" && unreadMessages ? `Mensagens (${unreadMessages})` : n.label}
                           </Link>
                         ))}
                         <div className="my-2 border-t border-line" />
-                        <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted/70">Explorar</p>
+                        <p className="px-3 pb-1 pt-1 text-xs font-medium text-muted">Explorar</p>
                       </>
                     ) : (
                       <>
@@ -233,13 +233,13 @@ export default async function RootLayout({
                       </>
                     )}
                     {NAV.filter((n) => !user || (!ABOUT.includes(n.href) && !(user.role === "mentor" && n.href === "/mentores"))).map((n) => (
-                      <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-muted transition-colors hover:bg-raised hover:text-fg ${user && ["/eventos", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
+                      <Link key={n.href} href={n.href} className={`rounded-md px-3 py-3 text-fg transition-colors hover:bg-raised hover:text-fg ${user && ["/eventos", peopleHref].includes(n.href) ? "max-md:hidden" : ""}`}>
                         {n.label}
                       </Link>
                     ))}
                     {user && (
                       <form action={logout} className="mt-2 border-t border-line pt-2">
-                        <SubmitButton className="w-full cursor-pointer rounded-md px-3 py-3 text-left text-muted transition-colors hover:bg-raised hover:text-fg">Sair</SubmitButton>
+                        <SubmitButton className="w-full cursor-pointer rounded-md px-3 py-3 text-left text-fg transition-colors hover:bg-raised">Sair</SubmitButton>
                       </form>
                     )}
                   </nav>
@@ -259,7 +259,7 @@ export default async function RootLayout({
           <div className="ponte-shell">
         <main id="conteudo" className="mx-auto max-w-6xl px-5 sm:px-8">{children}</main>
         <footer className={`mt-16 border-t border-line md:mt-24 ${user ? "max-md:pb-32" : ""}`}>
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-muted/70">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-muted">
             <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
               <span>Ponte — conecta quem quer aprender com quem pode ensinar.</span>
               <div className="flex items-center gap-4">

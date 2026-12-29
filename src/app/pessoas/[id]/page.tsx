@@ -152,7 +152,7 @@ export default async function PessoaPage({
           <div>
             <h1 className="text-2xl font-bold">{profile.name}</h1>
             <p className="mt-1 text-muted">{profile.headline}</p>
-        {profile.bio && <p className="mt-4 text-sm text-fg/85">{profile.bio}</p>}
+        {profile.bio && <p className="mt-4 text-sm text-fg">{profile.bio}</p>}
         <div className="mt-4">
           <SkillChips skills={profile.skills} />
         </div>
@@ -247,7 +247,7 @@ export default async function PessoaPage({
                         <SubmitButton
                           className={`rounded-lg px-3 py-1 text-xs font-medium cursor-pointer ${
                             c.endorsedByMe
-                              ? "border border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20"
+                              ? "border border-emerald-400/40 bg-emerald-400/10 text-emerald-300 hover:border-emerald-300"
                               : "border border-line text-muted hover:text-fg hover:bg-raised"
                           }`}
                         >

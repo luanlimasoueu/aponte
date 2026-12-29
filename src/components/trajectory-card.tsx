@@ -23,7 +23,7 @@ export function TrajectoryCard({
     <div className="ponte-card border border-line bg-surface p-5">
       <h2 className="font-semibold">Minha jornada</h2>
       {nextStep && nextAction && nextHref && (
-        <div className="mt-4 rounded-xl border border-accent/30 bg-accent/5 p-4">
+        <div className="mt-4 rounded-xl border border-accent/40 bg-accent/10 p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-muted">Próximo passo</p>
           <p className="mt-1 font-medium">{nextStep}</p>
           <Link href={nextHref} className="btn-primary mt-3 w-full">

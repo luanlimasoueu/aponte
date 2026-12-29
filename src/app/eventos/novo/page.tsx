@@ -84,7 +84,7 @@ export default async function NovoEventoPage({
                 {MENTEE_EVENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </Field>
-            <p className="rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-xs text-amber-200">
+            <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
               O evento passa pela aprovação da administração antes de aparecer em Eventos.
             </p>
           </>

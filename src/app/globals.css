@@ -13,10 +13,20 @@
   --color-violet: #c4b5fd;
   --color-btn-text: #10142a;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Escala de raio: 3 degraus + pilula (rounded-full). As classes existentes
+     (rounded-md/lg/xl/2xl) passam a apontar para estes valores. */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
 }
 
 :root {
   color-scheme: dark;
+  /* Duracao: so dois tempos no app inteiro. */
+  --t-fast: 120ms;
+  --t-base: 200ms;
 }
 
 ::selection {
@@ -29,13 +39,13 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background: var(--color-fg);
   color: var(--color-btn-text);
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  transition: opacity 0.15s, transform 0.1s;
+  transition: opacity var(--t-fast), transform var(--t-fast);
   cursor: pointer;
 }
 .btn-primary:hover { opacity: 0.9; }
@@ -48,14 +58,14 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background: transparent;
   color: var(--color-fg);
   border: 1px solid var(--color-line);
   font-weight: 500;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
   cursor: pointer;
 }
 .btn-secondary:active { transform: scale(0.98); }
@@ -86,35 +96,26 @@ summary::-webkit-details-marker {
   outline-offset: 2px;
 }
 
-/* Brilho radial que segue o cursor — so ativa com mouse (hover: hover). */
-@media (hover: hover) {
-  .ponte-glow { position: relative; }
-  .ponte-glow::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    border-radius: 1rem;
-    background: radial-gradient(480px circle at var(--gx, 50%) var(--gy, 0%), rgba(178, 194, 255, 0.08), transparent 45%);
-  }
-}
-
 /* Overlay de transicao nao captura cliques — a pagina fica interativa durante a animacao. */
 ::view-transition { pointer-events: none; }
 
 /* Liquid Glass — material das camadas flutuantes (nav, toasts, menus, paineis).
    Translucido + blur saturado + highlight specular na borda + sombra profunda.
-   Sem blur, o fallback e uma superficie quase opaca (--glass-edge customiza a borda). */
+   Sem blur, o fallback e uma superficie quase opaca (--glass-edge customiza a borda).
+
+   Dois niveis: painel (menu, toast, folha) e barra (nav inferior, barra de acao).
+   A barra e a MENOS transparente de todas porque carrega o texto menor do app. */
 .ponte-glass {
   --glass-edge: rgba(255, 255, 255, 0.10);
+  --glass-blur: 18px;
+  --glass-sat: 160%;
   border: 1px solid var(--glass-edge);
-  background: color-mix(in srgb, var(--color-surface) 84%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
     0 8px 32px rgba(0, 0, 0, 0.45);
-  transition: box-shadow 0.2s, border-color 0.2s;
+  transition: box-shadow var(--t-base), border-color var(--t-base);
 }
 @media (hover: hover) {
   .ponte-glass:hover {
@@ -127,29 +128,29 @@ summary::-webkit-details-marker {
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ponte-glass {
-    background: color-mix(in srgb, var(--color-surface) 55%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
+    background: color-mix(in srgb, var(--color-surface) 65%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   }
 }
 
-/* Rail colado na lateral (sidebar desktop) — vidro com borda so na aresta livre. */
+/* Barra inferior: o vidro menos transparente do sistema — ela carrega texto de 11px. */
+nav[aria-label="Atalhos"].ponte-glass {
+  background: color-mix(in srgb, var(--color-ink) 92%, transparent);
+}
+
+/* Rail colado na lateral (sidebar desktop) — coluna de grid: nada rola por baixo,
+   entao nao tem blur (era custo sem efeito). So tinta + borda na aresta livre. */
 .ponte-glass-rail {
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   background: color-mix(in srgb, var(--color-ink) 40%, transparent);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .ponte-glass-rail {
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
-  }
 }
 
 /* Barra sticky de acao (ex.: consentimento de evento) — vidro so no celular; no desktop volta a ser inline. */
 @media (max-width: 767px) {
   .ponte-glass-bar {
     border-top: 1px solid rgba(255, 255, 255, 0.10);
-    background: color-mix(in srgb, var(--color-ink) 62%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 92%, transparent);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.10),
       0 -8px 32px rgba(0, 0, 0, 0.45);
@@ -167,10 +168,38 @@ summary::-webkit-details-marker {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Quem liga "reduzir transparencia" no sistema recebe superficies opacas.
+   Hoje so Chrome/Edge expoem essa preferencia; por isso as tintas acima ja sao
+   altas o bastante por conta propria — isto e um reforco, nao a protecao principal. */
+@media (prefers-reduced-transparency: reduce) {
+  .ponte-glass, .ponte-glass-rail, .ponte-glass-bar, .ponte-header::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--color-surface);
+  }
+}
+
+/* Alto contraste do Windows: sem vidro, sem sombra. */
+@media (forced-colors: active) {
+  .ponte-glass, .ponte-glass-rail, .ponte-glass-bar, .ponte-header::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    box-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  /* O * nao alcanca os pseudos das view transitions — sem duracao, a troca e instantanea. */
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 
@@ -210,15 +239,10 @@ body {
 }
 
 /* A Ponte — identidade visual e escala de interface compartilhada */
-body {
-  background-image: radial-gradient(ellipse 1050px 520px at 25% 0%, #141a35 0%, transparent 80%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
 ::selection { color: var(--color-fg); }
-.btn-primary, .btn-secondary { border-radius: 0.75rem; }
-.ponte-card { border-radius: 1rem; }
-.ponte-page-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; }
+.btn-primary, .btn-secondary { border-radius: var(--radius-xl); }
+.ponte-card { border-radius: var(--radius-2xl); }
+.ponte-page-title { font-size: clamp(1.75rem, 3.5vw, 2.5rem); line-height: 1.12; letter-spacing: -.02em; }
 .ponte-header { position: sticky; top: 0; z-index: 50; }
 .ponte-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-ink) 74%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
 /* Vidro que "assenta" no scroll: o header comeca mais leve e solidifica ao rolar. */
@@ -234,9 +258,9 @@ body {
   to { opacity: 1; }
 }
 .ponte-section { padding-block: clamp(1.75rem, 4vw, 3rem); }
-.ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: .75rem; padding: .3rem; background: var(--color-raised); }
-.ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: .5rem; color: var(--color-muted); font-size: .875rem; font-weight: 550; }
-.ponte-segment a[aria-current] { background: rgba(255,255,255,.08); color: var(--color-fg); font-weight: 650; }
+.ponte-segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; border-radius: var(--radius-xl); padding: .3rem; background: var(--color-raised); }
+.ponte-segment a { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem 1rem; border-radius: var(--radius-md); color: var(--color-muted); font-size: .875rem; font-weight: 500; }
+.ponte-segment a[aria-current] { background: var(--color-line); color: var(--color-fg); font-weight: 600; }
 .ponte-segment a:hover { color: var(--color-fg); }
 .ponte-shell { min-width: 0; }
 @media (min-width: 1280px) {

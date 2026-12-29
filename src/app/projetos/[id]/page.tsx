@@ -110,14 +110,14 @@ export default async function ProjetoPage({
           </p>
           {user && user.id !== owner.id && <div className="mt-2"><ReportForm type="project" id={p.id} ret={`/projetos/${p.id}`} label="Denunciar projeto" /></div>}
         </div>
-        {p.summary && <p className="text-lg text-fg/90">{p.summary}</p>}
+        {p.summary && <p className="text-lg text-fg">{p.summary}</p>}
         <p className="whitespace-pre-line leading-relaxed text-muted">{p.description}</p>
         {p.goals && <div><h2 className="font-semibold">Objetivos de aprendizado</h2><p className="mt-1 text-sm text-muted">{p.goals}</p></div>}
         {p.help_needed && <div><h2 className="font-semibold">Ajuda necessaria</h2><p className="mt-1 text-sm text-muted">{p.help_needed}</p></div>}
         <SkillChips skills={p.tools} />
 
         {inTeam && (
-          <Link href={`/projetos/${p.id}/tarefas`} className="block rounded-xl border border-accent/40 bg-accent/5 p-4 hover:bg-accent/10">
+          <Link href={`/projetos/${p.id}/tarefas`} className="block rounded-xl border border-accent/40 bg-accent/10 p-4 hover:bg-accent/10">
             <span className="font-semibold">Tarefas do projeto</span>
             <span className="ml-2 text-sm text-muted">{openTasks} {openTasks === 1 ? "aberta" : "abertas"} →</span>
           </Link>

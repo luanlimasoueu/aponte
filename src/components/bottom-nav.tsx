@@ -32,7 +32,7 @@ export function BottomNav({ role, unreadMessages }: { role: string; unreadMessag
         const active = path === base || path.startsWith(`${base}/`);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined}
-            className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-accent" : "text-muted"}`}>
+            className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-accent" : "text-fg"}`}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={icon} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {label}
             {count > 0 && <span className="absolute left-1/2 top-1.5 ml-1.5 rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink">{count}<span className="sr-only"> não lidas</span></span>}

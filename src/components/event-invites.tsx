@@ -43,7 +43,7 @@ export async function EventInvites({ eventId, ownerId, q }: { eventId: number; o
 
 export function InviteNotice({ eventId, inviter }: { eventId: number; inviter: string }) {
   return (
-    <div className="mb-4 rounded-md border border-accent/40 bg-accent/5 px-3 py-2 text-sm">
+    <div className="mb-4 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
       <p>{inviter} convidou voce para este evento.</p>
       <form action={declineEventInvite} className="mt-1"><input type="hidden" name="event_id" value={eventId} /><SubmitButton className="text-xs text-muted hover:text-red-300">Recusar convite</SubmitButton></form>
     </div>

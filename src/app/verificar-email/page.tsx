@@ -39,7 +39,7 @@ export default async function VerificarEmailPage({ searchParams }: { searchParam
             <p className="mt-2 text-sm text-muted">Alguem criou a conta &quot;{target.name}&quot; na Ponte usando o seu e-mail. Se nao foi voce, desative a conta. Ninguem mais conseguira entrar nela e a administracao sera avisada.</p>
             <form action={disputeAccount} className="mt-4">
               <input type="hidden" name="token" value={sp.token} />
-              <SubmitButton className="w-full rounded-md border border-red-400/40 bg-red-400/10 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-400/20">Nao fui eu. Desativar esta conta</SubmitButton>
+              <SubmitButton className="w-full rounded-md border border-red-400/40 bg-red-400/10 px-4 py-2 text-sm font-semibold text-red-300 hover:border-red-300">Nao fui eu. Desativar esta conta</SubmitButton>
             </form>
             <p className="mt-3 text-xs text-muted">Foi voce, sim? <Link href={`/verificar-email?token=${sp.token}`} className="text-accent hover:underline">Confirmar meu e-mail</Link></p>
           </>

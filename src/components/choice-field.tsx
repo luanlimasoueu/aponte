@@ -34,14 +34,14 @@ export function ChoiceField({ legend, name, options, selected = [], hint }: {
         {value.map((v) => <button key={v} type="button" onClick={() => {
           const input = Array.from(field.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []).find((el) => el.value === v);
           if (input) { input.checked = false; sync(); }
-        }} aria-label={`Remover ${v}`} className="rounded-lg bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent">{v} <span aria-hidden="true">×</span></button>)}
+        }} aria-label={`Remover ${v}`} className="rounded-lg bg-accent/10 px-2.5 py-1.5 text-xs font-medium text-accent">{v} <span aria-hidden="true">×</span></button>)}
       </div>}
-      <div className="rounded-xl border border-line bg-ink/35 p-2.5">
+      <div className="rounded-xl border border-line bg-ink p-2.5">
         <label className="sr-only" htmlFor={id}>Buscar {legend}</label>
         <input id={id} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar opções" className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm" />
         <div className="mt-2 max-h-32 overflow-y-auto pr-1">
           <div className="flex flex-wrap gap-1.5">
-            {options.map((o) => <label key={o} hidden={!matches(o)} className={`${matches(o) ? "inline-flex" : "hidden"} cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-raised px-2.5 py-2 text-xs text-fg has-[:checked]:border-accent/60 has-[:checked]:bg-accent/15 has-[:checked]:text-accent`}>
+            {options.map((o) => <label key={o} hidden={!matches(o)} className={`${matches(o) ? "inline-flex" : "hidden"} cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-raised px-2.5 py-2 text-xs text-fg has-[:checked]:border-accent/40 has-[:checked]:bg-accent/10 has-[:checked]:text-accent`}>
               <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} onChange={sync} className="accent-accent" />{o}
             </label>)}
           </div>

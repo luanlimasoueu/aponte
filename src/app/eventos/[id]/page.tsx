@@ -1,4 +1,5 @@
 import { SubmitButton } from "@/components/submit-button";
+import { ViewTransition } from "react";
 import { externalHref } from "@/lib/url";
 import { formatPrice } from "@/lib/event-price";
 import type { Metadata } from "next";
@@ -96,7 +97,9 @@ export default async function EventoPage({
       <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_3fr]">
         {/* Coluna esquerda: visual + organizador + consentimentos — fica depois do titulo no mobile */}
         <div className="space-y-4 order-2 lg:order-1">
-          <ColorBlock id={e.id} label={e.title} className="aspect-square w-full max-w-[420px]" />
+          <ViewTransition name={`capa-${e.id}`} share="morph" default="none">
+            <ColorBlock id={e.id} label={e.title} className="aspect-square w-full max-w-[420px]" />
+          </ViewTransition>
           <div className="flex items-center gap-3">
             <Avatar name={e.organizer || e.owner_name} />
             <div>
@@ -109,7 +112,7 @@ export default async function EventoPage({
               <p className="text-xs font-medium uppercase tracking-wider text-muted">Quem vai</p>
               <div className="mt-2 flex items-center -space-x-2">
                 {attendees.map((a) => (
-                  <Link key={a.id} href={`/pessoas/${a.id}`} title={a.name} className="rounded-full ring-2 ring-ink transition-transform hover:z-10 hover:-translate-y-0.5">
+                  <Link key={a.id} href={`/pessoas/${a.id}`} title={a.name} className="rounded-full ring-2 ring-ink">
                     <Avatar name={a.name} />
                   </Link>
                 ))}
@@ -131,7 +134,7 @@ export default async function EventoPage({
         <div className="order-1 lg:order-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {live && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/90 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-0.5 text-xs font-semibold text-white">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />
                 Agora
               </span>
@@ -141,9 +144,9 @@ export default async function EventoPage({
             {paid ? <Badge kind="projeto" label={formatPrice(e.price_cents)} /> : <Badge kind="projeto" label="Gratuito" />}
           </div>
           <h1 className="ponte-page-title mt-3 font-bold">{e.title}</h1>
-          {cancelledEvent && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300">Este evento foi cancelado pela organização.</p>}
-          {draft && !rejected && <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-amber-200">Este evento aguarda a aprovação da administração. Só você vê esta página.</p>}
-          {rejected && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-sm text-red-300 [overflow-wrap:anywhere]">A administração recusou este evento. Motivo: {e.approval_note}</p>}
+          {cancelledEvent && <p className="mt-3 rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-sm text-red-300">Este evento foi cancelado pela organização.</p>}
+          {draft && !rejected && <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">Este evento aguarda a aprovação da administração. Só você vê esta página.</p>}
+          {rejected && <p className="mt-3 rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-sm text-red-300 [overflow-wrap:anywhere]">A administração recusou este evento. Motivo: {e.approval_note}</p>}
 
           <dl className="mt-6 space-y-4">
             {paid && (
@@ -180,7 +183,7 @@ export default async function EventoPage({
           {e.description && (
             <div className="mt-6">
               <h2 className="text-xs font-medium uppercase tracking-wider text-muted">Sobre</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg/85">{e.description}</p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg">{e.description}</p>
             </div>
           )}
         </div>
@@ -248,8 +251,8 @@ export default async function EventoPage({
         </Card>
       )}
 
-      {/* Inscricao — sticky no mobile, inline no desktop */}
-      <div className="mt-8">
+      {/* Inscricao — barra fixa no mobile, painel grudado no topo no desktop */}
+      <div className="mt-8 md:sticky md:top-24">
         {invite?.status === "pending" && !registration && !cancelledEvent && !ended && <InviteNotice eventId={e.id} inviter={invite.inviter} />}
         {!user ? (
           ended ? <p className="text-sm text-muted">Este evento já terminou.</p> : <Link href={`/login?next=/eventos/${e.id}`} className="btn-primary w-full">Entre para se inscrever</Link>

@@ -78,7 +78,7 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
         <Link href={`/admin/excluir/conta/${row.id}`} className="text-sm text-red-300 hover:underline">Excluir conta</Link>
       </div>
       <Flash params={await searchParams} />
-      <p className="mb-6 text-xs text-amber-200/80">Dados pessoais protegidos pela LGPD. Use apenas para a gestao da plataforma.</p>
+      <p className="mb-6 text-xs text-amber-200">Dados pessoais protegidos pela LGPD. Use apenas para a gestao da plataforma.</p>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="mb-3 font-semibold">{role === "company" ? "Dados da empresa e da conta" : "Dados pessoais e da conta"}</h2>

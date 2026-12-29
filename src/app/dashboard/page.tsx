@@ -10,8 +10,6 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { presencePending } from "@/components/presence-actions";
-import { AnimatedNumber } from "@/components/animated-number";
-import { GlowCard } from "@/components/glow-card";
 import { MeetingItem } from "@/components/meeting-item";
 import { canConfirmMeeting, listMeetings, type Meeting } from "@/lib/meetings";
 import { eventTimeMs } from "@/lib/event-time";
@@ -61,7 +59,7 @@ function NextMeeting({ meetings }: { meetings: Meeting[] }) {
   const timeStr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
   return (
     <Link href="/encontros" className="group block">
-      <Card className="flex items-center gap-4 transition-colors group-hover:border-accent/50">
+      <Card className="flex items-center gap-4 transition-colors group-hover:border-accent/40">
         <Avatar name={next.other_name} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Encontro com {next.other_name}</p>
@@ -76,7 +74,7 @@ function NextMeeting({ meetings }: { meetings: Meeting[] }) {
 function PendingRequests({ rows }: { rows: LinkRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <Card className="border-accent/50">
+    <Card className="border-accent/40">
       <h2 className="font-semibold">Solicitacoes de mentoria</h2>
       <ul className="mt-3 space-y-3">
         {rows.map((r) => (
@@ -108,25 +106,25 @@ function ImpactGrid({ impact, avg, count }: { impact: { key: string; label: stri
   const shown = impact.filter((i) => i.value > 0).slice(0, 4);
   if (shown.length === 0 && avg === null) return null;
   return (
-    <GlowCard>
+    <Card>
       <h2 className="font-semibold">Seu impacto</h2>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {shown.map((i) => (
           <div key={i.key}>
-            <AnimatedNumber value={i.value} className="block text-2xl font-bold tabular-nums" />
+            <span className="block text-2xl font-bold tabular-nums">{i.value.toLocaleString("pt-BR")}</span>
             <p className="mt-0.5 text-xs text-muted">{i.label}</p>
-            {i.note && <p className="mt-0.5 text-xs text-muted/60">{i.note}</p>}
+            {i.note && <p className="mt-0.5 text-xs text-muted">{i.note}</p>}
           </div>
         ))}
         {avg !== null && (
           <div>
-            <p className="text-2xl font-bold tabular-nums"><AnimatedNumber value={Math.round(avg * 10) / 10} /></p>
+            <p className="text-2xl font-bold tabular-nums">{(Math.round(avg * 10) / 10).toLocaleString("pt-BR")}</p>
             <p className="mt-0.5 text-xs text-muted">Avaliacao media</p>
-            <p className="mt-0.5 text-xs text-muted/60">{count} avaliacoes</p>
+            <p className="mt-0.5 text-xs text-muted">{count} avaliacoes</p>
           </div>
         )}
       </div>
-    </GlowCard>
+    </Card>
   );
 }
 
@@ -140,7 +138,7 @@ function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
   if (data.items.length === 0) return null;
   const headline = mentee ? "Para crescer na sua area:" : "Compativel com voce:";
   return (
-    <GlowCard>
+    <Card>
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">{title}</h2>
@@ -161,7 +159,7 @@ function SuggestionsCard({ data, role }: { data: Suggestions; role: string }) {
           </li>
         ))}
       </ul>
-    </GlowCard>
+    </Card>
   );
 }
 
@@ -256,7 +254,7 @@ export default async function DashboardPage({
         <section aria-labelledby="atencao" className="space-y-4">
           <h2 id="atencao" className="text-lg font-semibold">Precisa da sua atenção</h2>
           {presence.length > 0 && (
-            <Card className="border-accent/50">
+            <Card className="border-accent/40">
               <h3 className="font-semibold">Confirme sua presença</h3>
               <ul className="mt-3 space-y-2 text-sm">
                 {presence.map((r) => (
@@ -270,7 +268,7 @@ export default async function DashboardPage({
           )}
           <PendingRequests rows={incoming} />
           {invites.length > 0 && (
-            <Card className="border-accent/50">
+            <Card className="border-accent/40">
               <h3 className="font-semibold">Convites de mentoria</h3>
               <p className="mt-1 text-sm text-muted">{invites.map((i) => i.name).join(", ")} {invites.length === 1 ? "convidou" : "convidaram"} voce para uma mentoria.</p>
               <Link href="/minha-rede?aba=mentores" className="btn-primary mt-3">Responder</Link>
@@ -379,7 +377,7 @@ export default async function DashboardPage({
                 <span>{r.name} <Badge kind="pending" label="aguardando" /></span>
                 <form action={removeMentorship}>
                   <input type="hidden" name="id" value={r.mentorship_id} />
-                  <SubmitButton className="text-xs text-muted/60 hover:text-red-400">cancelar</SubmitButton>
+                  <SubmitButton className="text-xs text-muted hover:text-red-400">cancelar</SubmitButton>
                 </form>
               </li>
             ))}

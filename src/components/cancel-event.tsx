@@ -4,7 +4,7 @@ import { deleteEvent } from "@/lib/actions";
 /** Cancelamento de evento com historico: o evento e as inscricoes ficam guardados. */
 export function CancelEvent({ eventId, returnTo, className = "" }: { eventId: number; returnTo: string; className?: string }) {
   return (
-    <details className={`rounded-md border border-red-400/30 bg-red-400/5 px-3 py-2 ${className}`}>
+    <details className={`rounded-md border border-red-400/40 bg-red-400/10 px-3 py-2 ${className}`}>
       <summary className="cursor-pointer text-sm font-semibold text-red-300">Cancelar evento</summary>
       <form action={deleteEvent} data-no-keep className="mt-3 space-y-3">
         <input type="hidden" name="event_id" value={eventId} />

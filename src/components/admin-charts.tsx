@@ -18,7 +18,7 @@ const TOOL_TABS = [
 ] as const;
 
 const chip = (on: boolean) =>
-  `rounded-full border px-3 py-1 text-xs transition-colors ${on ? "border-accent bg-accent/15 text-fg" : "border-line text-muted hover:text-fg"}`;
+  `rounded-full border px-3 py-1 text-xs transition-colors ${on ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg"}`;
 
 function fmt(d: string) {
   const [, m, day] = d.split("-");
@@ -93,7 +93,7 @@ export function EvolutionChart({ days }: { days: DashboardData["days"] }) {
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="currentColor" className="text-muted" />}
         </svg>
         {h && (
-          <div className="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-surface/95 p-2 text-xs shadow-lg">
+          <div className="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-surface p-2 text-xs shadow-lg">
             <p className="mb-1 font-semibold">{fmt(h.date)}</p>
             {active.map((s) => <p key={s.key}><span style={{ color: s.color }}>●</span> {s.label}: {h[s.key]}</p>)}
           </div>

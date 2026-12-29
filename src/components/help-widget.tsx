@@ -20,11 +20,11 @@ export function HelpWidget({ loggedIn }: { loggedIn: boolean }) {
         </button>
       )}
       <div role="dialog" aria-label="Dúvidas sobre a Ponte" hidden={!open}
-        className="ponte-glass fixed inset-0 z-50 sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[560px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[380px] sm:rounded-2xl">
+        className="fixed inset-0 z-50 border border-line bg-surface shadow-2xl shadow-black/40 sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[560px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[380px] sm:rounded-2xl">
         <HelpChat loggedIn={loggedIn} chat={chat} className="h-full sm:rounded-2xl"
           header={
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent">IA</span>
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">IA</span>
               <div className="min-w-0">
                 <p className="font-semibold">Dúvidas sobre a Ponte</p>
                 <p className="text-xs text-muted">Assistente da Ponte</p>

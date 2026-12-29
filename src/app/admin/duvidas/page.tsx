@@ -32,7 +32,7 @@ export default async function AdminHelpPage({ searchParams }: { searchParams: Pr
       <nav aria-label="Situacao" className="mb-4 flex flex-wrap gap-2 text-sm">
         {Object.entries(TABS).map(([k, v]) => (
           <Link key={k} href={k === "open" ? "/admin/duvidas" : `/admin/duvidas?situacao=${k}`} aria-current={status === k ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 ${status === k ? "bg-accent/15 text-fg" : "text-muted hover:text-fg"}`}>{v}</Link>
+            className={`rounded-md px-3 py-1.5 ${status === k ? "bg-accent/10 text-fg" : "text-muted hover:text-fg"}`}>{v}</Link>
         ))}
       </nav>
       {rows.length === 0 ? <Empty>{status === "open" ? "Nenhuma pergunta aguardando resposta." : "Nenhuma pergunta respondida."}</Empty> : (

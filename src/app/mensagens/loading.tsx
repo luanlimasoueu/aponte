@@ -17,7 +17,7 @@ export default function Loading() {
         <div className="flex-1 space-y-4 rounded-xl border border-line bg-surface p-5">
           {[...Array(5)].map((_, i) => (
             <div key={i} className={`flex ${i % 2 === 0 ? "justify-start" : "justify-end"}`}>
-              <div className={`h-10 animate-pulse rounded-xl ${i % 2 === 0 ? "w-3/5 bg-raised" : "w-2/5 bg-accent/15"}`} />
+              <div className={`h-10 animate-pulse rounded-xl ${i % 2 === 0 ? "w-3/5 bg-raised" : "w-2/5 bg-accent/10"}`} />
             </div>
           ))}
         </div>

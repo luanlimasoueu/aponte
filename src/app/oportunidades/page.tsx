@@ -100,7 +100,7 @@ export default async function OportunidadesPage({
                   <Badge kind={o.type} label={TYPE_LABELS[o.type]} />{" "}
                   <span className="font-semibold">{o.title}</span>
                 </div>
-                <span className="text-xs text-muted/60">
+                <span className="text-xs text-muted">
                   {new Date(o.created_at + "Z").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
                 </span>
               </div>

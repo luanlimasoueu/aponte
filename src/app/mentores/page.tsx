@@ -86,7 +86,7 @@ export default async function MentoresPage({ searchParams }: { searchParams: Pro
       </PageHeader>
       <Flash params={{ msg: val(sp, "msg") || undefined, error: val(sp, "error") || undefined }} />
       {own && (
-        <p className="mb-4 rounded-md border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-fg">
+        <p className="mb-4 rounded-md border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">
           Filtros preenchidos com as ferramentas que voce quer aprender e a sua disponibilidade.{" "}
           <Link href="/perfil" className="text-accent underline">Atualizar perfil</Link>
         </p>
@@ -165,7 +165,7 @@ function MentorCard({
   m: MentorRow; match: MatchResult; hasCriteria: boolean; status?: string; ret: string; viewerRole: string | null; location: string; details: string[];
 }) {
   return (
-    <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg hover:shadow-black/20">
+    <Card className="transition-colors hover:border-accent/40">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
           <Avatar name={m.name} />
@@ -173,7 +173,7 @@ function MentorCard({
             <Link href={`/pessoas/${m.id}`} className="font-semibold text-fg hover:text-accent">{m.name}</Link>
             <p className="mt-0.5 text-sm text-muted">{m.headline}</p>
             {(details.length > 0 || location) && (
-              <p className="mt-1 text-xs text-muted/70">{[...details, location].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1 text-xs text-muted">{[...details, location].filter(Boolean).join(" · ")}</p>
             )}
           </div>
         </div>
@@ -185,9 +185,9 @@ function MentorCard({
         <details className="mt-3 text-xs text-muted">
           <summary className="cursor-pointer font-medium">Ver cálculo</summary>
           <div className="mt-2 space-y-2 text-sm">
-            <p className="text-fg/90">{explain(m.name.split(" ")[0], match)}</p>
+            <p className="text-fg">{explain(m.name.split(" ")[0], match)}</p>
             {match.gaps.length > 0 && (
-              <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-300/90">
+              <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-300">
                 {match.gaps.map((g) => <li key={g}>{g}</li>)}
               </ul>
             )}

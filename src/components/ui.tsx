@@ -1,24 +1,31 @@
 import type { ReactNode } from "react";
 
+/* Quatro papeis, nao oito matizes: neutro e o padrao; cor so quando o estado exige acao.
+   Papel (mentor/mentee/empresa) e tipo (evento/vaga/projeto) sao neutros — a palavra ja informa. */
+const NEUTRAL = "border-line bg-raised text-muted";
+const POSITIVE = "border-emerald-400/40 bg-emerald-400/10 text-emerald-300";
+const WARNING = "border-amber-400/40 bg-amber-400/10 text-amber-300";
+const CRITICAL = "border-red-400/40 bg-red-400/10 text-red-300";
+
 const BADGE_COLORS: Record<string, string> = {
-  mentor: "border-[rgba(59,130,246,0.32)] bg-[rgba(59,130,246,0.14)] text-[#93c5fd]",
-  mentee: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
-  company: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
-  open_source: "border-[rgba(14,165,233,0.32)] bg-[rgba(14,165,233,0.14)] text-[#7dd3fc]",
-  evento: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
-  vaga: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
-  projeto: "border-line bg-raised text-muted",
-  pending: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
-  active: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
-  online: "border-[rgba(14,165,233,0.32)] bg-[rgba(14,165,233,0.14)] text-[#7dd3fc]",
-  in_person: "border-[rgba(244,114,182,0.32)] bg-[rgba(244,114,182,0.14)] text-[#f9a8d4]",
-  hybrid: "border-[rgba(139,92,246,0.32)] bg-[rgba(139,92,246,0.14)] text-[#c4b5fd]",
-  requested: "border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.14)] text-[#fcd34d]",
-  approved: "border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.14)] text-[#86efac]",
-  waitlist: "border-[rgba(139,92,246,0.32)] bg-[rgba(139,92,246,0.14)] text-[#c4b5fd]",
-  declined: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
-  cancelled: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
-  revoked: "border-[rgba(244,63,94,0.32)] bg-[rgba(244,63,94,0.14)] text-[#fda4af]",
+  mentor: NEUTRAL,
+  mentee: NEUTRAL,
+  company: NEUTRAL,
+  open_source: NEUTRAL,
+  evento: NEUTRAL,
+  vaga: NEUTRAL,
+  projeto: NEUTRAL,
+  online: NEUTRAL,
+  in_person: NEUTRAL,
+  hybrid: NEUTRAL,
+  pending: WARNING,
+  requested: WARNING,
+  waitlist: WARNING,
+  active: POSITIVE,
+  approved: POSITIVE,
+  declined: CRITICAL,
+  cancelled: CRITICAL,
+  revoked: CRITICAL,
 };
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -55,7 +62,7 @@ export function SkillChips({ skills }: { skills: string }) {
       {items.map((s) => (
         <span
           key={s}
-          className="rounded-md bg-raised px-2.5 py-1 text-xs text-fg/85"
+          className="rounded-md bg-raised px-2.5 py-1 text-xs text-fg"
         >
           {s}
         </span>
@@ -92,7 +99,7 @@ export function Avatar({ name, big = false }: { name: string; big?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 select-none items-center justify-center rounded-full bg-accent/20 font-semibold uppercase text-accent ${big ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
+      className={`flex shrink-0 select-none items-center justify-center rounded-full bg-accent/10 font-semibold uppercase text-accent ${big ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
     >
       {initials}
     </span>
@@ -111,7 +118,7 @@ export function Toggle({ name, label, hint, defaultChecked, value }: { name: str
         <input type="checkbox" name={name} defaultChecked={defaultChecked} {...(value ? { value } : {})} className="peer sr-only" />
         <span
           aria-hidden="true"
-          className="h-6 w-11 rounded-full border border-line bg-raised transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/50"
+          className="h-6 w-11 rounded-full border border-line bg-raised transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"
         />
       </span>
     </label>
@@ -132,10 +139,10 @@ const EMPTY_ICON = "M20 7v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7m18 0v-.5a1.5 1.5 0 
 
 /** Estado vazio: texto simples ou card com icone + CTA quando `title`/`action` sao enviados. */
 export function Empty({ children, title, action, icon }: { children: ReactNode; title?: string; action?: ReactNode; icon?: string }) {
-  if (!title && !action) return <p className="text-sm text-muted/70 italic">{children}</p>;
+  if (!title && !action) return <p className="text-sm text-muted italic">{children}</p>;
   return (
-    <div className="ponte-card flex flex-col items-center border border-dashed border-line bg-surface/50 px-6 py-10 text-center">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-muted/60">
+    <div className="ponte-card flex flex-col items-center border border-dashed border-line bg-surface px-6 py-10 text-center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-muted">
         <path d={icon ?? EMPTY_ICON} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       {title && <p className="mt-3 text-sm font-semibold text-fg">{title}</p>}
@@ -146,13 +153,12 @@ export function Empty({ children, title, action, icon }: { children: ReactNode; 
 }
 
 export const inputCls =
-  "touch-target w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted/50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
+  "touch-target w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40";
 
-export const btnCls =
-  "touch-target inline-flex items-center justify-center rounded-xl bg-fg px-4 py-2 text-sm font-semibold text-btn-text hover:opacity-90 transition-opacity cursor-pointer";
+/* Apelidos das classes do globals.css: um botao so, definido em um lugar so. */
+export const btnCls = "btn-primary";
 
-export const btnSecondaryCls =
-  "touch-target inline-flex items-center justify-center rounded-xl border border-line bg-transparent px-4 py-2 text-sm font-medium text-fg hover:border-fg/40 hover:bg-raised transition-colors cursor-pointer";
+export const btnSecondaryCls = "btn-secondary";
 
 export function CheckGroup({
   legend, name, options, selected = [], hint, columns = 2,
@@ -173,7 +179,7 @@ export function CheckGroup({
         {options.map((o) => (
           <label
             key={o}
-            className="touch-target flex cursor-pointer items-center gap-2 rounded-xl border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+            className="touch-target flex cursor-pointer items-center gap-2 rounded-xl border border-line px-2.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/40 has-[:checked]:border-accent/40 has-[:checked]:bg-accent/10 has-[:checked]:text-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
           >
             <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="accent-accent" />
             {o}
@@ -216,18 +222,12 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
+/** Compatibilidade em uma linha: o numero basta, sem barra nem semaforo de cor. */
 export function MatchMeter({ percent }: { percent: number }) {
-  const tone = percent >= 75 ? "bg-emerald-400" : percent >= 50 ? "bg-accent" : "bg-amber-400";
   return (
-    <div className="min-w-[120px]">
-      <p className="text-right text-2xl font-bold tabular-nums text-fg">
-        {percent}%<span className="sr-only"> de compatibilidade</span>
-      </p>
-      <div className="mt-1 h-1.5 rounded-full bg-raised" aria-hidden="true">
-        <div className={`h-1.5 rounded-full ${tone}`} style={{ width: `${percent}%` }} />
-      </div>
-      <p className="mt-1 text-right text-[11px] uppercase tracking-wider text-muted">compatibilidade</p>
-    </div>
+    <p className="shrink-0 text-sm font-medium tabular-nums text-muted">
+      {percent}% compatível
+    </p>
   );
 }
 

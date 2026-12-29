@@ -47,7 +47,7 @@ export function TermsAccept({ children, title = "Termos de Uso", name = "employm
       >
         {children}
       </div>
-      <label className={`flex items-start gap-2 text-xs leading-relaxed ${read ? "text-muted" : "text-muted/60"}`}>
+      <label className={`flex items-start gap-2 text-xs leading-relaxed ${read ? "text-muted" : "text-muted"}`}>
         <input name={name} type="checkbox" required disabled={!read} className="mt-0.5" />
         {label ?? (
           <span>

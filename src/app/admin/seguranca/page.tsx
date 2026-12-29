@@ -95,7 +95,7 @@ export default async function AdminSecurityPage({
     <div className="py-8">
       {full && <AdminNav current="/admin/seguranca" />}
       <h1 className="mb-6 text-2xl font-bold">Seguranca</h1>
-      {!full && <p className="mb-4 max-w-lg text-sm text-amber-200/80">Os dois fatores sao obrigatorios. Ative-os para abrir o painel da administracao.</p>}
+      {!full && <p className="mb-4 max-w-lg text-sm text-amber-200">Os dois fatores sao obrigatorios. Ative-os para abrir o painel da administracao.</p>}
       <Flash params={sp} />
       <div className="max-w-lg space-y-4">
         {body}

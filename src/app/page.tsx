@@ -14,7 +14,7 @@ export default async function Home() {
     <div>
       <section className="pb-14 pt-16 sm:pt-24">
         <p className="mb-5 text-sm font-medium text-accent">Mentoria · Projetos · Comunidade</p>
-        <h1 className="max-w-2xl text-4xl font-bold leading-[1.05] tracking-[-0.045em] sm:text-6xl lg:text-[4.5rem]">Experiência se constrói <span className="text-accent">em comunidade.</span></h1>
+        <h1 className="max-w-2xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-5xl">Experiência se constrói em comunidade.</h1>
         <p className="mt-6 max-w-lg text-base leading-relaxed text-muted sm:text-lg">A Ponte conecta quem quer aprender com quem pode ensinar — por meio de mentoria, projetos e encontros.</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link href="/signup" className="btn-primary">Criar conta</Link>

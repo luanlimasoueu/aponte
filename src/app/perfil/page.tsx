@@ -120,7 +120,7 @@ export default async function PerfilPage({
 
             {!isCompany && (
               <Card className="space-y-4">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Links sociais</h2>
+                <h2 className="text-sm font-medium uppercase tracking-wider text-muted">Links sociais</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <SocialField icon="🔗" prefix="linkedin.com/" name="linkedin" defaultValue={bareUrl(p.linkedin)} placeholder="in/seu-nome" />
                   <SocialField icon="🐙" prefix="github.com/" name="github" defaultValue={bareUrl(p.github)} placeholder="seu-usuario" />
@@ -195,7 +195,7 @@ export default async function PerfilPage({
             </>
           )}
 
-          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 -mx-5 mt-6 border-t border-line bg-ink/95 px-5 py-3 group-has-[[value=conta]:checked]:hidden md:bottom-0">
+          <div className="ponte-glass-bar sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 -mx-5 mt-6 px-5 py-3 group-has-[[value=conta]:checked]:hidden md:bottom-0 md:border-t md:border-line md:bg-ink">
             <SubmitButton className="btn-primary w-full sm:w-auto">Salvar</SubmitButton>
           </div>
         </form>
@@ -250,7 +250,7 @@ export default async function PerfilPage({
                   {contributions.map((c) => (
                     <li key={c.id} className="flex items-center justify-between rounded-lg bg-raised px-3 py-2 text-sm">
                       <span><Badge kind={c.type} label={TYPE_LABELS[c.type] ?? c.type} /> {c.title}</span>
-                      <form action={deleteContribution}><input type="hidden" name="id" value={c.id} /><SubmitButton className="text-xs text-muted/60 hover:text-red-400">remover</SubmitButton></form>
+                      <form action={deleteContribution}><input type="hidden" name="id" value={c.id} /><SubmitButton className="text-xs text-muted hover:text-red-400">remover</SubmitButton></form>
                     </li>
                   ))}
                 </ul>
@@ -267,7 +267,7 @@ export default async function PerfilPage({
             <AttachmentList items={files} removableIds={files.map((a) => a.id)} ret="/perfil" />
             {files.length < 5 && <UploadForm scope="profile" />}
           </Card>
-          <details className="rounded-xl border border-red-400/30 bg-red-400/5 p-5">
+          <details className="rounded-xl border border-red-400/40 bg-red-400/10 p-5">
             <summary className="cursor-pointer text-sm font-semibold text-red-300">Excluir minha conta</summary>
             <form action={deleteAccount} data-no-keep className="mt-4 space-y-4">
               <p className="text-sm text-muted">Apaga sua conta e dados de forma definitiva. Não dá para desfazer.</p>

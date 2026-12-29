@@ -32,7 +32,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
       <nav aria-label="Situacao" className="mb-4 flex flex-wrap gap-2 text-sm">
         {[["", "Todas"], ...Object.entries(REPORT_STATUS)].map(([k, v]) => (
           <Link key={k} href={k ? `/admin/denuncias?situacao=${k}` : "/admin/denuncias"} aria-current={status === k ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 ${status === k ? "bg-accent/15 text-fg" : "text-muted hover:text-fg"}`}>{v}</Link>
+            className={`rounded-md px-3 py-1.5 ${status === k ? "bg-accent/10 text-fg" : "text-muted hover:text-fg"}`}>{v}</Link>
         ))}
       </nav>
       {reports.length === 0 ? <Empty>Nenhuma denuncia.</Empty> : (

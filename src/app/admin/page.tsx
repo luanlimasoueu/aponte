@@ -38,7 +38,7 @@ export default async function AdminDashboard() {
               {c.note && <p className="mt-1 text-xs text-muted">{c.note}</p>}
             </Card>
           );
-          return c.href ? <Link key={c.label} href={c.href} className="block transition-transform hover:-translate-y-0.5">{body}</Link> : <div key={c.label}>{body}</div>;
+          return c.href ? <Link key={c.label} href={c.href} className="block">{body}</Link> : <div key={c.label}>{body}</div>;
         })}
       </div>
       <Card className="mt-6">

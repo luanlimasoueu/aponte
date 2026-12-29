@@ -29,7 +29,7 @@ function ConversationLink({ c, me, active }: { c: ConversationItem; me: number; 
       <Avatar name={c.other_name ?? "?"} />
       <span className="min-w-0 flex-1">
       <span className="flex items-center justify-between gap-2">
-        <span className={c.unread ? "font-semibold text-fg" : "text-fg/90"}>{c.other_name ?? "Conta excluida"}</span>
+        <span className={c.unread ? "font-semibold text-fg" : "text-fg"}>{c.other_name ?? "Conta excluida"}</span>
         {c.unread > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold text-ink" aria-label={`${c.unread} nao lidas`}>{c.unread}</span>}
       </span>
       <span className="block truncate text-xs text-muted">
@@ -72,12 +72,12 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
         <aside aria-label="Conversas" className={`space-y-4 ${visible ? "hidden md:block" : ""}`}>
           {requests.length > 0 && (
             <Card className="p-3">
-              <h2 className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">Pedidos de contato</h2>
+              <h2 className="px-3 pb-2 text-xs font-medium uppercase tracking-wider text-muted">Pedidos de contato</h2>
               {requests.map((c) => <ConversationLink key={c.id} c={c} me={user.id} active={c.id === visible?.id} />)}
             </Card>
           )}
           <Card className="p-3">
-            <h2 className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">Conversas</h2>
+            <h2 className="px-3 pb-2 text-xs font-medium uppercase tracking-wider text-muted">Conversas</h2>
             {conversations.length === 0
               ? <p className="px-3 py-2 text-sm text-muted">Nenhuma conversa ainda. Para comecar, abra o perfil de uma pessoa e clique em Enviar mensagem ou Pedir contato.</p>
               : conversations.map((c) => <ConversationLink key={c.id} c={c} me={user.id} active={c.id === visible?.id} />)}
@@ -107,7 +107,7 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
                   const mine = m.sender_id === user.id;
                   return (
                     <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${mine ? "bg-accent/15" : "bg-raised"}`}>
+                      <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${mine ? "bg-accent/10" : "bg-raised"}`}>
                         {m.body === null
                           ? <p className="italic text-muted">Mensagem removida</p>
                           : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>}

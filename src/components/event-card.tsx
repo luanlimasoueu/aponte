@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ColorBlock } from "@/components/color-block";
 import { formatPrice } from "@/lib/event-price";
 import { eventStarted, eventEnded, eventTimeMs } from "@/lib/event-time";
@@ -21,18 +22,22 @@ export function EventCard({ event }: {
   const full = event.capacity != null && event.approved != null && Number(event.approved) >= Number(event.capacity);
   const place = event.modality === "online" ? "Online" : [event.city, event.state].filter(Boolean).join(", ") || modalityLabel[event.modality];
   return (
-    <Link href={`/eventos/${event.id}`} className="group block h-full rounded-[1.35rem]">
-      <article className="ponte-card flex h-full items-start gap-4 border border-line bg-surface p-4 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-accent/45 group-hover:shadow-lg group-hover:shadow-black/20 sm:gap-5 sm:p-5">
+    <Link href={`/eventos/${event.id}`} className="group block h-full rounded-2xl">
+      <article className="ponte-card flex h-full items-start gap-4 border border-line bg-surface p-4 transition-colors group-hover:border-accent/40 sm:gap-5 sm:p-5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted capitalize sm:text-sm">{day} · {time} · {place}</p>
-          <h2 className="mt-2 text-lg font-bold leading-tight tracking-tight transition-colors group-hover:text-accent sm:text-xl">{event.title}</h2>
+          <h2 className="mt-2 text-lg font-bold leading-tight tracking-tight sm:text-xl">{event.title}</h2>
           {(event.organizer || event.owner_name) && <p className="mt-1 text-sm text-muted">{event.organizer || event.owner_name}</p>}
           <p className="mt-1 text-xs text-muted">{[event.category, (event.price_cents ?? 0) > 0 ? formatPrice(event.price_cents!) : "Gratuito"].filter(Boolean).join(" · ")}</p>
-          <span className={`mt-3 inline-flex rounded-lg px-3 py-1.5 text-xs font-semibold ${live ? "bg-emerald-400/15 text-emerald-300" : "bg-accent/12 text-accent"}`}>
-            {live ? "Acontecendo agora" : ended ? "Ver encontro" : full ? "Ver lista de espera" : "Ver evento"}
-          </span>
+          {(live || full) && (
+            <p className={`mt-3 text-xs font-semibold ${live ? "text-emerald-300" : "text-amber-300"}`}>
+              {live ? "Acontecendo agora" : "Lista de espera"}
+            </p>
+          )}
         </div>
-        <ColorBlock id={event.id} label={event.title} className="aspect-square w-24 shrink-0 sm:w-28" />
+        <ViewTransition name={`capa-${event.id}`} share="morph" default="none">
+          <ColorBlock id={event.id} label={event.title} className="aspect-square w-24 shrink-0 sm:w-28" />
+        </ViewTransition>
       </article>
     </Link>
   );

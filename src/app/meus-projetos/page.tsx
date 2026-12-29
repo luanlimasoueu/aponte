@@ -70,7 +70,7 @@ export default async function MeusProjetosPage({ searchParams }: { searchParams:
                 <Card>
                   <p className="font-semibold">{i.title}</p>
                   <p className="mt-1 text-xs text-muted">Convite de <Link href={`/pessoas/${i.owner_id}`} className="text-accent hover:underline">{i.owner_name}</Link></p>
-                  {i.summary && <p className="mt-2 text-sm text-fg/85">{i.summary}</p>}
+                  {i.summary && <p className="mt-2 text-sm text-fg">{i.summary}</p>}
                   {i.message && <p className="mt-2 text-sm text-muted">&ldquo;{i.message}&rdquo;</p>}
                   <div className="mt-3 flex gap-2">
                     {(["accept", "reject"] as const).map((d) => (

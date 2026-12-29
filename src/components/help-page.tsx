@@ -25,7 +25,7 @@ export function HelpPage({ loggedIn }: { loggedIn: boolean }) {
       <HelpChat loggedIn={loggedIn} chat={chat} className="h-[600px] max-h-[80dvh] rounded-2xl border border-line bg-surface"
         header={
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent">IA</span>
+            <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">IA</span>
             <p className="font-semibold">Assistente da Ponte</p>
           </div>
         } />

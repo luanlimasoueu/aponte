@@ -31,7 +31,7 @@ function Numbers({ items }: { items: EvolutionNumber[] }) {
         <li key={n.key} className="rounded-xl border border-line bg-surface px-3 py-3">
           <p className="text-2xl font-bold tabular-nums">{n.value}</p>
           <p className="text-xs text-muted">{n.label}</p>
-          {n.note && <p className="mt-0.5 text-[11px] text-muted/80">{n.note}</p>}
+          {n.note && <p className="mt-0.5 text-[11px] text-muted">{n.note}</p>}
         </li>
       ))}
     </ul>
@@ -42,7 +42,7 @@ function Tags({ label, items, empty }: { label: string; items: string[]; empty: 
   return (
     <div className="mt-2">
       <p className="text-xs text-muted">{label}</p>
-      {items.length === 0 ? <p className="text-xs text-muted/80">{empty}</p> : (
+      {items.length === 0 ? <p className="text-xs text-muted">{empty}</p> : (
         <ul className="mt-1 flex flex-wrap gap-1">{items.map((t) => <li key={t} className="rounded-full border border-line px-2 py-0.5 text-[11px]">{t}</li>)}</ul>
       )}
     </div>
@@ -54,7 +54,7 @@ function ToolBars({ items }: { items: ToolCount[] }) {
   return (
     <div className="mt-2">
       <p className="text-xs text-muted">Ferramentas praticadas em conjunto (tarefas concluidas)</p>
-      {items.length === 0 ? <p className="text-xs text-muted/80">Sem dados ainda.</p> : (
+      {items.length === 0 ? <p className="text-xs text-muted">Sem dados ainda.</p> : (
         <ul className="mt-1 space-y-1">
           {items.map((t) => (
             <li key={t.label} className="flex items-center gap-2 text-xs">
@@ -227,10 +227,10 @@ function PeopleSection({ id, title, intro, chartTitle, allLabel, listLabel, grou
                       <Progress done={p.goals.done} total={p.goals.total} label="Metas concluidas" />
                       <Progress done={p.goals.stepsDone} total={p.goals.stepsTotal} label="Etapas feitas" />
                     </>
-                  ) : <p className="mt-2 text-xs text-muted/80">Metas visiveis so com mentoria ativa.</p>}
+                  ) : <p className="mt-2 text-xs text-muted">Metas visiveis so com mentoria ativa.</p>}
                   <div className="mt-3">
                     <p className="text-xs text-muted">Projetos em conjunto ({p.projects.length})</p>
-                    {p.projects.length === 0 ? <p className="text-xs text-muted/80">Sem dados ainda.</p> : (
+                    {p.projects.length === 0 ? <p className="text-xs text-muted">Sem dados ainda.</p> : (
                       <ul className="space-y-2">
                         {p.projects.map((pr) => (
                           <li key={pr.id}>
@@ -243,7 +243,7 @@ function PeopleSection({ id, title, intro, chartTitle, allLabel, listLabel, grou
                   </div>
                   <div className="mt-3">
                     <p className="text-xs text-muted">Eventos em conjunto ({p.events.length})</p>
-                    {p.events.length === 0 ? <p className="text-xs text-muted/80">Sem dados ainda.</p> : (
+                    {p.events.length === 0 ? <p className="text-xs text-muted">Sem dados ainda.</p> : (
                       <ul className="space-y-1 text-sm">
                         {p.events.map((e) => (
                           <li key={e.id} className="[overflow-wrap:anywhere]"><Link href={`/eventos/${e.id}`} className="text-accent hover:underline">{e.title}</Link> <span className="text-xs text-muted">· {day(e.starts_at)} · {e.present ? "Presente" : "Sem presenca registrada"}</span></li>

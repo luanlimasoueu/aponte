@@ -13,13 +13,13 @@ export function FaqBrowser() {
   return (
     <div className="grid gap-6 lg:grid-cols-[250px_1fr] lg:gap-10">
       <nav aria-label="Assuntos" className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:overflow-visible lg:px-0">
-        <p className="mb-2 hidden px-3 font-mono text-xs uppercase tracking-widest text-muted lg:block">Assuntos</p>
+        <p className="mb-2 hidden px-3 font-mono text-xs uppercase tracking-wider text-muted lg:block">Assuntos</p>
         <ul className="flex gap-2 lg:flex-col lg:gap-0.5">
           {ALL.map((c) => (
             <li key={c.id} className="shrink-0">
               <button type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}
                 className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-sm transition-colors lg:w-full lg:whitespace-normal lg:rounded-md lg:border-0 lg:py-2 lg:text-left ${
-                  category === c.id ? "border-accent bg-accent font-semibold text-ink lg:bg-accent/15 lg:font-normal lg:text-fg" : "border-line text-muted hover:text-fg"}`}>
+                  category === c.id ? "border-accent bg-accent font-semibold text-ink lg:bg-accent/10 lg:font-normal lg:text-fg" : "border-line text-muted hover:text-fg"}`}>
                 {c.label}
               </button>
             </li>

@@ -6,7 +6,7 @@ import type { EvolutionMonth, EvolutionSeries } from "@/lib/evolution";
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const label = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
 const chip = (on: boolean) =>
-  `rounded-full border px-3 py-1 text-xs transition-colors ${on ? "border-accent bg-accent/15 text-fg" : "border-line text-muted hover:text-fg"}`;
+  `rounded-full border px-3 py-1 text-xs transition-colors ${on ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg"}`;
 
 export function MonthlyChart({ months, series, title }: { months: EvolutionMonth[]; series: EvolutionSeries[]; title: string }) {
   const [cumulative, setCumulative] = useState(false);
@@ -73,7 +73,7 @@ export function MonthlyChart({ months, series, title }: { months: EvolutionMonth
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="currentColor" className="text-muted" />}
         </svg>
         {h && (
-          <div className="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-surface/95 p-2 text-xs shadow-lg">
+          <div className="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-surface p-2 text-xs shadow-lg">
             <p className="mb-1 font-semibold">{label(h.month)}</p>
             {active.map((s) => <p key={s.key}><span style={{ color: s.color }}>●</span> {s.label}: {h.values[s.key]}</p>)}
           </div>

@@ -7,7 +7,7 @@ export function ImpactGrid({ items }: { items: ImpactItem[] }) {
         <li key={i.key} className="rounded-lg bg-raised px-3 py-2">
           <p className="text-2xl font-bold">{i.value}</p>
           <p className="text-xs text-muted">{i.label}</p>
-          {i.note && <p className="mt-0.5 text-[11px] text-muted/80">{i.note}</p>}
+          {i.note && <p className="mt-0.5 text-[11px] text-muted">{i.note}</p>}
         </li>
       ))}
     </ul>

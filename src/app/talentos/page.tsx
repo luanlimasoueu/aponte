@@ -134,7 +134,7 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
             <ul className="space-y-4">
               {results.map((t) => (
                 <li key={t.id}>
-                  <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg hover:shadow-black/20">
+                  <Card className="transition-colors hover:border-accent/40">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                       <div className="flex min-w-0 gap-3"><Avatar name={t.name} /><div className="min-w-0">
                         <Link href={`/pessoas/${t.id}`} className="text-lg font-semibold text-accent hover:underline">{t.name}</Link>
@@ -147,9 +147,9 @@ export default async function TalentosPage({ searchParams }: { searchParams: Pro
                     </div>
                     <div className="mt-3"><SkillChips skills={t.skills} /></div>
                     {t.profile.learnTools?.length ? <p className="mt-2 text-xs text-muted">Quer aprender: {t.profile.learnTools.join(", ")}</p> : null}
-                    {hasCriteria && <p className="mt-3 text-sm text-fg/90">{explain(t.name.split(" ")[0], t.match)}</p>}
+                    {hasCriteria && <p className="mt-3 text-sm text-fg">{explain(t.name.split(" ")[0], t.match)}</p>}
                     {hasCriteria && t.match.gaps.length > 0 && (
-                      <ul className="mt-1 list-inside list-disc text-xs text-amber-300/90">{t.match.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+                      <ul className="mt-1 list-inside list-disc text-xs text-amber-300">{t.match.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
                     )}
                     <div className="mt-4 flex gap-4 border-t border-line pt-3 text-xs text-muted">
                       <span>{t.contributions} contribuicoes</span>
